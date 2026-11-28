@@ -33,6 +33,10 @@ Public Class ValidationProvider
     ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
     Public Shared ReadOnly Property Localization As New ValidationProviderLocalizationOptions()
 
+    ''' <summary>Gets or sets the icon used when a validation provider is created.</summary>
+    ''' <remarks>Configure before creating forms. Nothing uses the standard ErrorProvider icon.</remarks>
+    Public Shared Property DefaultIcon As System.Drawing.Icon
+
     Private Shared ReadOnly RegularExpressionTimeout As TimeSpan = TimeSpan.FromSeconds(1)
     Private ReadOnly _Settings As New Dictionary(Of Control, ControlValidationSettings)
     Private _AutomaticValidation As Boolean = True
@@ -73,6 +77,7 @@ Public Class ValidationProvider
     ''' </summary>
     Public Sub New()
         MyBase.New()
+        If DefaultIcon IsNot Nothing Then MyBase.Icon = DefaultIcon
     End Sub
     ''' <summary>
     ''' Initializes a new instance of the <see cref="ValidationProvider"/> class and adds it to the specified component container.
@@ -80,6 +85,7 @@ Public Class ValidationProvider
     ''' <param name="Container">The container that owns the component.</param>
     Public Sub New(Container As IContainer)
         MyBase.New(Container)
+        If DefaultIcon IsNot Nothing Then MyBase.Icon = DefaultIcon
     End Sub
     ''' <summary>
     ''' Gets or sets a value indicating whether controls are validated automatically when their Validating event occurs.
