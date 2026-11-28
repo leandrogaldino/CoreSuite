@@ -22,7 +22,7 @@ Friend Class LookupActionButton
         TabStop = False
         Text = String.Empty
         Cursor = Cursors.Hand
-        AccessibleName = "Clear lookup text"
+        AccessibleName = LookupBox.Localization.ClearTextAccessibleName
         AccessibleRole = AccessibleRole.PushButton
         _AnimationTimer = New Timer With {.Interval = 70}
         AddHandler _AnimationTimer.Tick, AddressOf AnimationTimerTick
@@ -147,11 +147,11 @@ Friend Class LookupActionButton
     End Sub
     Private Sub UpdateAccessibleName()
         If IsSearching Then
-            AccessibleName = "Cancel lookup search"
+            AccessibleName = LookupBox.Localization.CancelSearchAccessibleName
         ElseIf IsSelected Then
-            AccessibleName = "Clear selected lookup item"
+            AccessibleName = LookupBox.Localization.ClearSelectionAccessibleName
         Else
-            AccessibleName = "Clear lookup text"
+            AccessibleName = LookupBox.Localization.ClearTextAccessibleName
         End If
     End Sub
     Private Sub AnimationTimerTick(Sender As Object, E As EventArgs)

@@ -307,7 +307,7 @@ Friend Class LookupDropDown
         Return Grid
     End Function
     Private Sub AddDefaultColumn()
-        Dim HeaderText As String = If(String.IsNullOrWhiteSpace(_Owner.ResultColumnHeaderText), _Owner.DisplayMember, _Owner.ResultColumnHeaderText)
+        Dim HeaderText As String = If(String.IsNullOrWhiteSpace(LookupBox.Localization.ResultColumnHeaderText), _Owner.DisplayMember, LookupBox.Localization.ResultColumnHeaderText)
         If String.IsNullOrWhiteSpace(HeaderText) Then HeaderText = "Result"
         _ResultsGrid.Columns.Add(New DataGridViewTextBoxColumn With {.AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, .HeaderText = HeaderText, .MinimumWidth = 5, .SortMode = DataGridViewColumnSortMode.NotSortable})
     End Sub

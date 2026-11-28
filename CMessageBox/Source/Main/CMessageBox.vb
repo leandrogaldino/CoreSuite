@@ -2,6 +2,10 @@
 Imports CoreSuite.Services
 
 Public Class CMessageBox
+
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New CMessageBoxLocalizationOptions()
+
     ''' <summary>
     ''' Gets or sets the configuration options used by the CMessageBox.
     ''' </summary>
@@ -183,9 +187,10 @@ Public Class CMessageBox
 
                     Uc.TxtExceptionBody.Font = Options.MessageFont
                     Uc.TxtExceptionBody.ForeColor = Options.MessageForeColor
+                    Uc.LblExceptionTitle.Text = Localization.ExceptionDetailsTitle
                     Uc.LblExceptionTitle.Font = Options.TitleFont
                     Uc.LblExceptionTitle.ForeColor = Options.TitleForeColor
-                    Uc.LblFooter.Text = Options.FooterMessageExceptionDetailsPopup
+                    Uc.LblFooter.Text = CMessageBox.Localization.FooterMessageExceptionDetailsPopup
                     Uc.TxtExceptionBody.Text = Json
 
                     If Options.ExceptionEmail Is Nothing Then

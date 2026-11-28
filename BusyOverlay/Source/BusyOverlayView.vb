@@ -69,14 +69,14 @@ Friend NotInheritable Class BusyOverlayView
     ''' </summary>
     Friend Sub ApplySettings()
         _AnimationTimer.Interval = _Owner.AnimationInterval
-        _CancelButton.Text = _Owner.CancelButtonText
+        _CancelButton.Text = BusyOverlay.Localization.CancelButtonText
         _CancelButton.Font = _Owner.DetailFont
         _CancelButton.Size = _Owner.CancelButtonSize
         _CancelButton.Visible = _Owner.CanCancel
         _CancelButton.Enabled = _Owner.CanCancel
         _CancelButton.Cursor = Cursors.Default
         Cursor = If(_Owner.UseWaitCursor, Cursors.WaitCursor, Cursors.Default)
-        AccessibleName = If(String.IsNullOrWhiteSpace(_Owner.MessageText), "Busy", _Owner.MessageText)
+        AccessibleName = If(String.IsNullOrWhiteSpace(_Owner.MessageText), BusyOverlay.Localization.BusyAccessibleName, _Owner.MessageText)
         SynchronizeCustomControl()
         UpdateAnimationState()
         PerformLayout()

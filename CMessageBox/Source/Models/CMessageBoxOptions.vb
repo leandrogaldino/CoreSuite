@@ -109,8 +109,4 @@ Public Class CMessageBoxOptions
     ''' Thrown when the assigned image dimensions are different from 64x64 pixels.
     ''' </exception>
     Public Property QuestionImage As Image = Images.Question
-    ''' <summary>
-    ''' Gets or sets the footer message displayed in the exception details popup.
-    ''' </summary>
-    Public Property FooterMessageExceptionDetailsPopup As String = "An email was forwarded to technical support containing all details related to the error, including the information required to analyze and diagnose the issue."
 End Class

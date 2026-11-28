@@ -127,7 +127,7 @@ Public Partial Class DataGridViewNavigator
 
     Private Sub UpdatePositionLabel(Position As Integer, Total As Integer)
         If _PositionLabel IsNot Nothing AndAlso Not _PositionLabel.IsDisposed Then
-            _PositionLabel.Text = String.Format(_PositionFormat, Position, Total)
+            _PositionLabel.Text = String.Format(DataGridViewNavigator.Localization.PositionFormat, Position, Total)
         End If
     End Sub
 

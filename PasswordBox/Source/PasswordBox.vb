@@ -11,6 +11,9 @@ Imports System.Windows.Forms
 Public Class PasswordBox
     Inherits CTextBox
 
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New PasswordBoxLocalizationOptions()
+
     Private _ButtonMouseOverBackColor As Color
 
     <Category("Appearance"), DefaultValue(GetType(Color), ""), Description("The button background while the pointer is over it. Empty uses the default color.")>
@@ -61,9 +64,6 @@ Public Class PasswordBox
     Private _ShowPasswordImage As Image = My.Resources.Images.ShowPassword
     Private _HidePasswordImage As Image = My.Resources.Images.HidePassword
     Private _ChangePasswordImage As Image = My.Resources.Images.ChangePassword
-    Private _ChangePasswordToolTipText As String = "Change password"
-    Private _ShowPasswordToolTipText As String = "Show password"
-    Private _HidePasswordToolTipText As String = "Hide password"
 
     ''' <summary>
     ''' Initializes a new instance of the <see cref="PasswordBox"/> class.
@@ -360,56 +360,8 @@ Public Class PasswordBox
         End Set
     End Property
 
-    ''' <summary>
-    ''' Gets or sets the tooltip text displayed when the action button starts password replacement mode.
-    ''' </summary>
-    <Category("PasswordBox")>
-    <Description("Specifies the tooltip text used by the change-password action.")>
-    <DefaultValue("Change password")>
-    <Localizable(True)>
-    Public Property ChangePasswordToolTipText As String
-        Get
-            Return _ChangePasswordToolTipText
-        End Get
-        Set(value As String)
-            _ChangePasswordToolTipText = If(value, String.Empty)
-            UpdateActionButtonToolTip()
-        End Set
-    End Property
 
-    ''' <summary>
-    ''' Gets or sets the tooltip text displayed when the action button can reveal the password.
-    ''' </summary>
-    <Category("PasswordBox")>
-    <Description("Specifies the tooltip text used by the show-password action.")>
-    <DefaultValue("Show password")>
-    <Localizable(True)>
-    Public Property ShowPasswordToolTipText As String
-        Get
-            Return _ShowPasswordToolTipText
-        End Get
-        Set(value As String)
-            _ShowPasswordToolTipText = If(value, String.Empty)
-            UpdateActionButtonToolTip()
-        End Set
-    End Property
 
-    ''' <summary>
-    ''' Gets or sets the tooltip text displayed when the action button can hide the password.
-    ''' </summary>
-    <Category("PasswordBox")>
-    <Description("Specifies the tooltip text used by the hide-password action.")>
-    <DefaultValue("Hide password")>
-    <Localizable(True)>
-    Public Property HidePasswordToolTipText As String
-        Get
-            Return _HidePasswordToolTipText
-        End Get
-        Set(value As String)
-            _HidePasswordToolTipText = If(value, String.Empty)
-            UpdateActionButtonToolTip()
-        End Set
-    End Property
 
     ''' <summary>
     ''' Hides the inherited text property because password values should be accessed through <see cref="Password"/>.
@@ -799,11 +751,11 @@ Public Class PasswordBox
         Dim ToolTipText As String
         Select Case _ActionButton.ActionKind
             Case PasswordActionKind.Change
-                ToolTipText = _ChangePasswordToolTipText
+                ToolTipText = PasswordBox.Localization.ChangePasswordToolTipText
             Case PasswordActionKind.Hide
-                ToolTipText = _HidePasswordToolTipText
+                ToolTipText = PasswordBox.Localization.HidePasswordToolTipText
             Case Else
-                ToolTipText = _ShowPasswordToolTipText
+                ToolTipText = PasswordBox.Localization.ShowPasswordToolTipText
         End Select
         _ToolTip.SetToolTip(_ActionButton, ToolTipText)
         _ActionButton.AccessibleName = ToolTipText

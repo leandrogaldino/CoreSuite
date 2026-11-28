@@ -15,6 +15,10 @@ Imports System.Windows.Forms
 <Designer(GetType(BusyOverlayDesigner))>
 Partial Public Class BusyOverlay
     Inherits Component
+
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New BusyOverlayLocalizationOptions()
+
     Private Const CategoryName As String = "BusyOverlay"
     Private ReadOnly _CancellationSources As New HashSet(Of CancellationTokenSource)
     Private _TargetControl As Control
@@ -27,7 +31,7 @@ Partial Public Class BusyOverlay
     Private _ActiveOperationCount As Integer
     Private _IsDisposed As Boolean
     Private _OverlayShownAt As DateTimeOffset?
-    Private _MessageText As String = "Please wait..."
+    Private _MessageText As String = Localization.DefaultMessageText
     Private _DetailText As String = String.Empty
     Private _MessageFont As Font = SystemFonts.MessageBoxFont
     Private _DetailFont As Font = SystemFonts.MessageBoxFont
@@ -59,7 +63,6 @@ Partial Public Class BusyOverlay
     Private _ProgressValue As Integer
     Private _ShowProgressPercentage As Boolean = True
     Private _AllowCancellation As Boolean
-    Private _CancelButtonText As String = "Cancel"
     Private _CancelButtonSize As New Size(90, 30)
     Private _UseWaitCursor As Boolean = True
     Private _BlockKeyboardInput As Boolean = True

@@ -12,6 +12,10 @@ Imports MimeKit
 ''' Captures, serializes, saves and sends structured exception reports without depending on a user interface.
 ''' </summary>
 Public Class ExceptionReporter
+
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New ExceptionReporterLocalizationOptions()
+
     Private ReadOnly _JsonSerializer As JsonSerializer
     ''' <summary>
     ''' Initializes a new reporter with the default indented JSON configuration.

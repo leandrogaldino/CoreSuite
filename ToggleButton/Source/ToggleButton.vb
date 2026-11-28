@@ -9,6 +9,10 @@ Imports System.Drawing.Drawing2D
 <DefaultEvent("CheckedChanged"), DefaultProperty("Checked"), DefaultBindingProperty("Checked"), ToolboxItem(True)>
 Public Class ToggleButton
     Inherits CheckBox
+
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New ToggleButtonLocalizationOptions()
+
     Private Const DefaultDpi As Single = 96.0F
     Private ReadOnly _AnimationTimer As Timer
     Private ReadOnly _AnimationClock As New Stopwatch()
@@ -28,8 +32,6 @@ Public Class ToggleButton
     Private _ContentAlignment As ContentAlignment = ContentAlignment.MiddleLeft
     Private _MirrorInRightToLeft As Boolean = True
     Private _ShowStateText As Boolean
-    Private _CheckedText As String = "ON"
-    Private _UncheckedText As String = "OFF"
     Private _ShowThumbGlyph As Boolean
     Private _ShowThumbShadow As Boolean = True
     Private _ThumbShadowColor As Color = Color.FromArgb(55, 16, 24, 40)
@@ -313,36 +315,6 @@ Public Class ToggleButton
         Set(Value As Boolean)
             If _ShowStateText = Value Then Return
             _ShowStateText = Value
-            Invalidate()
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the text rendered inside the track while checked.
-    ''' </summary>
-    <Category("ToggleButton"), DefaultValue("ON"), Description("Gets or sets the text rendered inside the track while checked.")>
-    Public Property CheckedText As String
-        Get
-            Return _CheckedText
-        End Get
-        Set(Value As String)
-            Dim NewValue As String = If(Value, String.Empty)
-            If _CheckedText = NewValue Then Return
-            _CheckedText = NewValue
-            Invalidate()
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the text rendered inside the track while unchecked.
-    ''' </summary>
-    <Category("ToggleButton"), DefaultValue("OFF"), Description("Gets or sets the text rendered inside the track while unchecked.")>
-    Public Property UncheckedText As String
-        Get
-            Return _UncheckedText
-        End Get
-        Set(Value As String)
-            Dim NewValue As String = If(Value, String.Empty)
-            If _UncheckedText = NewValue Then Return
-            _UncheckedText = NewValue
             Invalidate()
         End Set
     End Property
@@ -943,7 +915,7 @@ Public Class ToggleButton
         End Using
     End Sub
     Private Sub DrawStateText(Graphics As Graphics, TrackRectangle As RectangleF, ThumbRectangle As RectangleF, TextColor As Color)
-        Dim StateValue As String = If(Checked, _CheckedText, _UncheckedText)
+        Dim StateValue As String = If(Checked, ToggleButton.Localization.CheckedText, ToggleButton.Localization.UncheckedText)
         If String.IsNullOrEmpty(StateValue) Then Return
         Dim HorizontalInset As Integer = Math.Max(1, ScaleValue(3))
         Dim TextBounds As Rectangle

@@ -48,7 +48,7 @@ Public Class ExceptionEmailOptions
     ''' <summary>
     ''' Gets or sets the email subject.
     ''' </summary>
-    Public Property Subject As String = "Aviso de Exceção na Aplicação"
+    Public Property Subject As String = ExceptionReporter.Localization.DefaultEmailSubject
     ''' <summary>
     ''' Gets or sets whether internet availability is checked before connecting to the SMTP server.
     ''' </summary>

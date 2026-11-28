@@ -602,23 +602,6 @@ Partial Public Class BusyOverlay
         End Set
     End Property
     ''' <summary>
-    ''' Gets or sets the text displayed by the cancellation button.
-    ''' </summary>
-    <Category(CategoryName)>
-    <Description("Specifies the text displayed by the cancellation button.")>
-    <DefaultValue("Cancel")>
-    Public Property CancelButtonText As String
-        Get
-            Return _CancelButtonText
-        End Get
-        Set(value As String)
-            Dim NormalizedValue As String = If(value, String.Empty)
-            If String.Equals(_CancelButtonText, NormalizedValue, StringComparison.Ordinal) Then Return
-            _CancelButtonText = NormalizedValue
-            RefreshOverlayAppearance()
-        End Set
-    End Property
-    ''' <summary>
     ''' Gets or sets the cancellation button size.
     ''' </summary>
     <Category(CategoryName)>

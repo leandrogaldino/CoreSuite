@@ -15,6 +15,10 @@ Imports System.Windows.Forms
 <ToolboxItem(True)>
 Public Class DateTimeBox
     Inherits DateTimeBoxBase
+
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New DateTimeBoxLocalizationOptions()
+
     Private WithEvents ControlContainer As New ControlContainer
     Private WithEvents DropDownEditor As New DateTimeBoxDropDown
     Private WithEvents DropDownButton As New PictureBox
@@ -22,9 +26,6 @@ Public Class DateTimeBox
     Private _ButtonImage As Image
     Private _ShowSeconds As Boolean
     Private _SelectionConfirmed As Boolean
-    Private _TimeLabelText As String = "Time"
-    Private _OKButtonText As String = "OK"
-    Private _CancelButtonText As String = "Cancel"
     ''' <summary>
     ''' Occurs when the date and time represented by the control changes.
     ''' </summary>
@@ -129,72 +130,8 @@ Public Class DateTimeBox
             DropDownButton.Invalidate()
         End Set
     End Property
-    ''' <summary>
-    ''' Gets or sets the text displayed beside the time selector in the dropdown editor.
-    ''' </summary>
-    ''' <value>
-    ''' The text displayed beside the time selector. The default value is
-    ''' <c>"Time:"</c>.
-    ''' </value>
-    <Category("DateTimeBox")>
-    <DefaultValue("Time:")>
-    <Localizable(True)>
-    <Description("Gets or sets the text displayed beside the time selector in the dropdown editor.")>
-    Public Property TimeLabelText As String
-        Get
-            Return _TimeLabelText
-        End Get
-        Set(value As String)
-            Dim NewValue As String = If(value, String.Empty)
-            If _TimeLabelText = NewValue Then Return
-            _TimeLabelText = NewValue
-            DropDownEditor.TimeLabel.Text = NewValue
-        End Set
-    End Property
 
-    ''' <summary>
-    ''' Gets or sets the text displayed by the confirmation button in the dropdown editor.
-    ''' </summary>
-    ''' <value>
-    ''' The confirmation button text. The default value is <c>"OK"</c>.
-    ''' </value>
-    <Category("DateTimeBox")>
-    <DefaultValue("OK")>
-    <Localizable(True)>
-    <Description("Gets or sets the text displayed by the confirmation button in the dropdown editor.")>
-    Public Property OKButtonText As String
-        Get
-            Return _OKButtonText
-        End Get
-        Set(value As String)
-            Dim NewValue As String = If(value, String.Empty)
-            If _OKButtonText = NewValue Then Return
-            _OKButtonText = NewValue
-            DropDownEditor.ConfirmButton.Text = NewValue
-        End Set
-    End Property
 
-    ''' <summary>
-    ''' Gets or sets the text displayed by the cancellation button in the dropdown editor.
-    ''' </summary>
-    ''' <value>
-    ''' The cancellation button text. The default value is <c>"Cancel"</c>.
-    ''' </value>
-    <Category("DateTimeBox")>
-    <DefaultValue("Cancel")>
-    <Localizable(True)>
-    <Description("Gets or sets the text displayed by the cancellation button in the dropdown editor.")>
-    Public Property CancelButtonText As String
-        Get
-            Return _CancelButtonText
-        End Get
-        Set(value As String)
-            Dim NewValue As String = If(value, String.Empty)
-            If _CancelButtonText = NewValue Then Return
-            _CancelButtonText = NewValue
-            DropDownEditor.CancelButton.Text = NewValue
-        End Set
-    End Property
     ''' <summary>
     ''' Clears the date and time represented by the control.
     ''' </summary>

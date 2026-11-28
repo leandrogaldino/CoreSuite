@@ -16,7 +16,7 @@ Friend Class FilterClearButton
         TabStop = False
         Text = String.Empty
         Cursor = Cursors.Hand
-        AccessibleName = "Clear filter"
+        AccessibleName = DataGridViewFilterBox.Localization.ClearFilterAccessibleName
         AccessibleRole = AccessibleRole.PushButton
     End Sub
     ''' <summary>

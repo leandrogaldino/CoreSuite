@@ -8,6 +8,9 @@ Imports System.Windows.Forms
 Public Class DataGridViewContentCopy
     Inherits Component
 
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New DataGridViewContentCopyLocalizationOptions()
+
     Private ReadOnly _ToolStripMenuItemCopyCell As ToolStripMenuItem
     Private ReadOnly _ToolStripMenuItemCopyRow As ToolStripMenuItem
     Private _ContextMenuStrip As ContextMenuStrip
@@ -16,8 +19,6 @@ Public Class DataGridViewContentCopy
     Private _ContextPoint As Point
     Private _ClickedColumnIndex As Integer
     Private _ClickedRowIndex As Integer
-    Private _CopyCellButtonText As String = "Copy Cell"
-    Private _CopyRowButtonText As String = "Copy Row"
 
     ''' <summary>
     ''' Gets or sets a value indicating whether icons are displayed alongside text in the context menu items.
@@ -112,50 +113,14 @@ Public Class DataGridViewContentCopy
     <Description("Determines whether the column header title is included when copying a cell.")>
     Public Property IncludeHeaderTextInCellCopy As Boolean
 
-    ''' <summary>
-    ''' Gets or sets the text displayed by the context menu command that copies the selected cell's content.
-    ''' </summary>
-    ''' <value>
-    ''' The text displayed by the copy-cell command. The default value is <c>"Copy Cell"</c>.
-    ''' </value>
-    <Category("DataGridViewContentCopy")>
-    <DefaultValue("Copy Cell")>
-    <Description("Gets or sets the text displayed by the command that copies the selected cell's content.")>
-    Public Property CopyCellButtonText As String
-        Get
-            Return _CopyCellButtonText
-        End Get
-        Set(value As String)
-            _CopyCellButtonText = value
-            If _ToolStripMenuItemCopyCell IsNot Nothing Then _ToolStripMenuItemCopyCell.Text = value
-        End Set
-    End Property
 
-    ''' <summary>
-    ''' Gets or sets the text displayed by the context menu command that copies the selected row's content.
-    ''' </summary>
-    ''' <value>
-    ''' The text displayed by the copy-row command. The default value is <c>"Copy Row"</c>.
-    ''' </value>
-    <Category("DataGridViewContentCopy")>
-    <DefaultValue("Copy Row")>
-    <Description("Gets or sets the text displayed by the command that copies the selected row's content.")>
-    Public Property CopyRowButtonText As String
-        Get
-            Return _CopyRowButtonText
-        End Get
-        Set(value As String)
-            _CopyRowButtonText = value
-            If _ToolStripMenuItemCopyRow IsNot Nothing Then _ToolStripMenuItemCopyRow.Text = value
-        End Set
-    End Property
 
     ''' <summary>
     ''' Initializes a new instance of the <see cref="DataGridViewContentCopy"/> class.
     ''' </summary>
     Public Sub New()
-        _ToolStripMenuItemCopyCell = New ToolStripMenuItem() With {.Text = CopyCellButtonText, .DisplayStyle = ToolStripItemDisplayStyle.ImageAndText, .Image = My.Resources.Images.CellCopy}
-        _ToolStripMenuItemCopyRow = New ToolStripMenuItem() With {.Text = CopyRowButtonText, .DisplayStyle = ToolStripItemDisplayStyle.ImageAndText, .Image = My.Resources.Images.RowCopy}
+        _ToolStripMenuItemCopyCell = New ToolStripMenuItem() With {.Text = DataGridViewContentCopy.Localization.CopyCellButtonText, .DisplayStyle = ToolStripItemDisplayStyle.ImageAndText, .Image = My.Resources.Images.CellCopy}
+        _ToolStripMenuItemCopyRow = New ToolStripMenuItem() With {.Text = DataGridViewContentCopy.Localization.CopyRowButtonText, .DisplayStyle = ToolStripItemDisplayStyle.ImageAndText, .Image = My.Resources.Images.RowCopy}
         AddHandler _ToolStripMenuItemCopyCell.Click, AddressOf CopyCellClick
         AddHandler _ToolStripMenuItemCopyRow.Click, AddressOf CopyRowClick
         CreateDefaultCms()

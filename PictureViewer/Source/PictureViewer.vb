@@ -10,6 +10,10 @@ Imports CoreSuite.Controls
 ''' </summary>
 Public Class PictureViewer
     Inherits Panel
+
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New PictureViewerLocalizationOptions()
+
     ''' <summary>
     ''' Occurs after an image is added to the viewer.
     ''' </summary>
@@ -35,12 +39,10 @@ Public Class PictureViewer
     Friend WithEvents BtnSave As NoFocusCueButton
     Friend WithEvents BtnRemove As NoFocusCueButton
     Friend WithEvents BtnInclude As NoFocusCueButton
-    Private _CounterMask As String = "{0}/{1}"
     Private _SelectedPicture As String
     Private _SelectedIndex As Integer = -1
     Private _MaximumPictures As Integer?
     Private _ShowCounterBar As Boolean
-    Private ReadOnly _ToolTips As New PictureViewerToolTips()
     Private ReadOnly _Pictures As New List(Of String)
     ''' <summary>
     ''' Gets or sets the maximum number of images that can be added to the viewer.
@@ -198,24 +200,6 @@ Public Class PictureViewer
         End Set
     End Property
     ''' <summary>
-    ''' Gets or sets the format mask displayed by the image counter.
-    ''' The {0}, {1}, and {2} placeholders represent the current position, image count, and maximum image count.
-    ''' </summary>
-    <Description("Gets or sets the format mask displayed by the image counter. The {0}, {1}, and {2} placeholders represent the current position, image count, and maximum image count.")>
-    <Category("PictureViewer")>
-    <DefaultValue("{0}/{1}")>
-    Public Property CounterMask As String
-        Get
-            Return _CounterMask
-        End Get
-        Set(value As String)
-            If value Is Nothing Then value = String.Empty
-            If _CounterMask = value Then Return
-            _CounterMask = value
-            UpdateCounterText()
-        End Set
-    End Property
-    ''' <summary>
     ''' Gets or sets whether the control bar is visible.
     ''' </summary>
     <Description("Gets or sets whether the control bar is visible.")>
@@ -286,36 +270,23 @@ Public Class PictureViewer
         End Set
     End Property
     ''' <summary>
-    ''' Gets the tooltip texts displayed by the toolbar buttons.
-    ''' </summary>
-    <Description("Gets the tooltip texts displayed by the toolbar buttons.")>
-    <Category("PictureViewer")>
-    <DesignerSerializationVisibility(DesignerSerializationVisibility.Content)>
-    Public ReadOnly Property ToolTips As PictureViewerToolTips
-        Get
-            Return _ToolTips
-        End Get
-    End Property
-    ''' <summary>
     ''' Initializes a new instance of the <see cref="PictureViewer"/> class.
     ''' </summary>
     Public Sub New()
         InitializeComponents()
-        AddHandler _ToolTips.Changed, AddressOf UpdateToolTips
-        UpdateToolTips()
         RefreshControls()
     End Sub
     ''' <summary>
     ''' Initializes the internal controls that compose the picture viewer.
     ''' </summary>
     Private Sub InitializeComponents()
-        BtnFirst = CreateButton(ToolTips.First, My.Resources.Images.NavFirst)
-        BtnPrevious = CreateButton(ToolTips.Previous, My.Resources.Images.NavPrevious)
-        BtnNext = CreateButton(ToolTips.Next, My.Resources.Images.NavNext)
-        BtnLast = CreateButton(ToolTips.Last, My.Resources.Images.NavLast)
-        BtnSave = CreateButton(ToolTips.Save, My.Resources.Images.ImageSave)
-        BtnRemove = CreateButton(ToolTips.Remove, My.Resources.Images.ImageDelete)
-        BtnInclude = CreateButton(ToolTips.Include, My.Resources.Images.ImageInclude)
+        BtnFirst = CreateButton(Localization.FirstToolTipText, My.Resources.Images.NavFirst)
+        BtnPrevious = CreateButton(Localization.PreviousToolTipText, My.Resources.Images.NavPrevious)
+        BtnNext = CreateButton(Localization.NextToolTipText, My.Resources.Images.NavNext)
+        BtnLast = CreateButton(Localization.LastToolTipText, My.Resources.Images.NavLast)
+        BtnSave = CreateButton(Localization.SaveToolTipText, My.Resources.Images.ImageSave)
+        BtnRemove = CreateButton(Localization.RemoveToolTipText, My.Resources.Images.ImageDelete)
+        BtnInclude = CreateButton(Localization.IncludeToolTipText, My.Resources.Images.ImageInclude)
         TlpControls = New TableLayoutPanel With {.BackColor = Color.White, .ColumnCount = 9, .Dock = DockStyle.Top, .Height = 28, .RowCount = 1}
         TlpControls.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0!))
         TlpControls.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 30.0!))
@@ -361,18 +332,6 @@ Public Class PictureViewer
         Button.FlatAppearance.BorderSize = 0
         Return Button
     End Function
-    ''' <summary>
-    ''' Updates the tooltip texts displayed by all toolbar buttons.
-    ''' </summary>
-    Private Sub UpdateToolTips()
-        BtnFirst.TooltipText = _ToolTips.First
-        BtnPrevious.TooltipText = _ToolTips.Previous
-        BtnNext.TooltipText = _ToolTips.Next
-        BtnLast.TooltipText = _ToolTips.Last
-        BtnInclude.TooltipText = _ToolTips.Include
-        BtnRemove.TooltipText = _ToolTips.Remove
-        BtnSave.TooltipText = _ToolTips.Save
-    End Sub
     ''' <summary>
     ''' Finds the index of the specified image path.
     ''' </summary>
@@ -424,7 +383,7 @@ Public Class PictureViewer
         If LblCounter Is Nothing Then Return
         Dim CurrentPosition As Integer = If(_SelectedIndex >= 0, _SelectedIndex + 1, 0)
         Dim MaximumValue As Object = If(MaximumPictures, "∞")
-        LblCounter.Text = _CounterMask.Replace("{0}", CurrentPosition.ToString()).Replace("{1}", _Pictures.Count.ToString()).Replace("{2}", MaximumValue.ToString())
+        LblCounter.Text = PictureViewer.Localization.CounterMask.Replace("{0}", CurrentPosition.ToString()).Replace("{1}", _Pictures.Count.ToString()).Replace("{2}", MaximumValue.ToString())
     End Sub
     ''' <summary>
     ''' Adds an image file to the viewer.
@@ -563,7 +522,7 @@ Public Class PictureViewer
     ''' Handles the Include button click.
     ''' </summary>
     Private Sub BtnInclude_Click(sender As Object, e As EventArgs) Handles BtnInclude.Click
-        Using Dialog As New OpenFileDialog With {.Filter = "Image files|*.jpg;*.jpeg;*.png;*.bmp|All files|*.*", .Title = "Select images", .Multiselect = True}
+        Using Dialog As New OpenFileDialog With {.Filter = $"{Localization.ImageFilesLabel}|*.jpg;*.jpeg;*.png;*.bmp|{Localization.AllFilesLabel}|*.*", .Title = PictureViewer.Localization.OpenDialogTitle, .Multiselect = True}
             If Dialog.ShowDialog() <> DialogResult.OK Then Return
             Dim PreviousCursor As Cursor = Cursor
             Try
@@ -579,12 +538,12 @@ Public Class PictureViewer
     ''' </summary>
     Private Sub BtnSave_Click(sender As Object, e As EventArgs) Handles BtnSave.Click
         If PbxPicture.Image Is Nothing Then Return
-        Using Dialog As New SaveFileDialog With {.Filter = "JPEG image|*.jpg|PNG image|*.png|Bitmap image|*.bmp", .Title = "Save image", .FileName = "Picture"}
+        Using Dialog As New SaveFileDialog With {.Filter = $"{Localization.JpegImageLabel}|*.jpg|{Localization.PngImageLabel}|*.png|{Localization.BitmapImageLabel}|*.bmp", .Title = PictureViewer.Localization.SaveDialogTitle, .FileName = PictureViewer.Localization.DefaultFileName}
             If Dialog.ShowDialog() <> DialogResult.OK Then Return
             Try
                 SaveSelectedPicture(Dialog.FileName)
             Catch Ex As Exception
-                MessageBox.Show(Ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+                MessageBox.Show(Ex.Message, PictureViewer.Localization.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error)
             End Try
         End Using
     End Sub

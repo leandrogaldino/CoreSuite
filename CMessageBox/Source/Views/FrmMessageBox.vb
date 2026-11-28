@@ -12,6 +12,7 @@ Public Class FrmMessageBox
 
         InitializeComponent()
 
+        BtnClose.AccessibleName = CMessageBox.Localization.CloseAccessibleName
         _Options = Options
 
         LblTitle.Font = _Options.TitleFont
@@ -109,11 +110,11 @@ Public Class FrmMessageBox
     Friend Sub SetTitle(Title As String, MessageType As CMessageBoxType)
         If String.IsNullOrWhiteSpace(Title) Then
             Select Case MessageType
-                Case CMessageBoxType.Question : Title = "Confirmação"
-                Case CMessageBoxType.Warning : Title = "Atenção"
-                Case CMessageBoxType.Error : Title = "Erro"
-                Case CMessageBoxType.Success : Title = "Sucesso"
-                Case Else : Title = "Informação"
+                Case CMessageBoxType.Question : Title = CMessageBox.Localization.QuestionTitle
+                Case CMessageBoxType.Warning : Title = CMessageBox.Localization.WarningTitle
+                Case CMessageBoxType.Error : Title = CMessageBox.Localization.ErrorTitle
+                Case CMessageBoxType.Success : Title = CMessageBox.Localization.SuccessTitle
+                Case Else : Title = CMessageBox.Localization.InformationTitle
             End Select
         End If
         LblTitle.Text = Title
@@ -125,23 +126,23 @@ Public Class FrmMessageBox
 
         Select Case MessageType
             Case CMessageBoxType.Information, CMessageBoxType.Success, CMessageBoxType.Warning
-                Dim OkButton As Button = AddButton("OK", DialogResult.OK, 2, 0)
+                Dim OkButton As Button = AddButton(CMessageBox.Localization.OKButtonText, DialogResult.OK, 2, 0)
                 AcceptButton = OkButton
                 OkButton.Select()
 
             Case CMessageBoxType.Question
-                Dim NoButton As Button = AddButton("Não", DialogResult.No, 1, 1)
-                AddButton("Sim", DialogResult.Yes, 2, 0)
+                Dim NoButton As Button = AddButton(CMessageBox.Localization.NoButtonText, DialogResult.No, 1, 1)
+                AddButton(CMessageBox.Localization.YesButtonText, DialogResult.Yes, 2, 0)
                 AcceptButton = NoButton
                 NoButton.Select()
 
             Case CMessageBoxType.Error
                 If _Options.ShowExceptionDetails AndAlso HasException Then
-                    Dim DetailsButton As Button = AddButton("Detalhes", DialogResult.None, 1, 1)
+                    Dim DetailsButton As Button = AddButton(CMessageBox.Localization.DetailsButtonText, DialogResult.None, 1, 1)
                     CcException.HostControl = DetailsButton
                 End If
 
-                Dim OkButton As Button = AddButton("OK", DialogResult.OK, 2, 0)
+                Dim OkButton As Button = AddButton(CMessageBox.Localization.OKButtonText, DialogResult.OK, 2, 0)
                 AcceptButton = OkButton
                 OkButton.Select()
         End Select

@@ -11,6 +11,10 @@ Imports System.Windows.Forms
 <DefaultEvent("SelectedValueChanged"), DefaultProperty("SelectedValue")>
 Public Class StatusSelector
     Inherits ToolStripDropDownButton
+
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New StatusSelectorLocalizationOptions()
+
     Private ReadOnly _Items As StatusSelectorItemCollection
     Private ReadOnly _DropDownMenu As ToolStripDropDownMenu
     Private _SelectedItem As StatusSelectorItem
@@ -25,7 +29,6 @@ Public Class StatusSelector
     Private _ShowSelectedCheckMark As Boolean = True
     Private _UseSelectedItemForeColor As Boolean = True
     Private _UseSelectedItemBackColor As Boolean
-    Private _UnselectedText As String = "Select..."
     Private _UnselectedForeColor As Color = SystemColors.ControlText
     Private _UnselectedBackColor As Color = Color.Empty
     Private _MenuItemPadding As Padding = Padding.Empty
@@ -145,7 +148,7 @@ Public Class StatusSelector
         _DropDownMenu = New ToolStripDropDownMenu()
         DropDown = _DropDownMenu
         MyBase.DisplayStyle = ToolStripItemDisplayStyle.Text
-        Text = _UnselectedText
+        Text = StatusSelector.Localization.UnselectedText
         ForeColor = _UnselectedForeColor
         ApplyMenuAppearance()
         ApplyButtonBackColor()
@@ -374,21 +377,6 @@ Public Class StatusSelector
         Set(value As Boolean)
             If _UseSelectedItemBackColor = value Then Return
             _UseSelectedItemBackColor = value
-            UpdateButtonDisplay()
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the text displayed when no item is selected.
-    ''' </summary>
-    <Category("StatusSelector Appearance"), Description("Specifies the text displayed when no status is selected."), DefaultValue("Select...")>
-    Public Property UnselectedText As String
-        Get
-            Return _UnselectedText
-        End Get
-        Set(value As String)
-            Dim NewValue = If(value, String.Empty)
-            If String.Equals(_UnselectedText, NewValue, StringComparison.Ordinal) Then Return
-            _UnselectedText = NewValue
             UpdateButtonDisplay()
         End Set
     End Property
@@ -694,7 +682,7 @@ Public Class StatusSelector
     ''' </summary>
     Private Sub UpdateButtonDisplay()
         If _SelectedItem Is Nothing Then
-            Text = _UnselectedText
+            Text = StatusSelector.Localization.UnselectedText
             ForeColor = _UnselectedForeColor
             ApplyButtonBackColor()
             MyBase.Image = _DefaultImage

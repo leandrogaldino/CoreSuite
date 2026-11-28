@@ -37,7 +37,7 @@ Partial Public Class LookupBox
         Dim SearchText As String = Text
         Dim Stopwatch As Stopwatch = Stopwatch.StartNew()
         SetIsSearching(True)
-        ShowDropDownStatus(LoadingText)
+        ShowDropDownStatus(LookupBox.Localization.LoadingText)
         Try
             Dim Args As New LookupSearchRequestedEventArgs(SearchText, RequestCancellation.Token)
             RaiseEvent SearchRequested(Me, Args)
@@ -49,7 +49,7 @@ Partial Public Class LookupBox
                 End If
                 Return _Results
             End If
-            If Not Args.HasSearchOperation Then Throw New InvalidOperationException(SearchNotConfiguredText)
+            If Not Args.HasSearchOperation Then Throw New InvalidOperationException(LookupBox.Localization.SearchNotConfiguredText)
             Dim SearchResults As IReadOnlyList(Of Object) = Await Args.GetResultsAsync()
             If RequestCancellation.IsCancellationRequested OrElse RequestVersion <> _SearchVersion Then Return Array.Empty(Of Object)()
             Dim NonNullResults As List(Of Object) = If(SearchResults, Array.Empty(Of Object)()).Where(Function(Item) Item IsNot Nothing).ToList()
@@ -60,7 +60,7 @@ Partial Public Class LookupBox
             If AutoSelectSingleResult AndAlso _Results.Count = 1 Then
                 SelectItemCore(_Results(0))
             ElseIf _Results.Count = 0 Then
-                ShowDropDownStatus(NoResultsText)
+                ShowDropDownStatus(LookupBox.Localization.NoResultsText)
             Else
                 ShowDropDownResults(_Results)
             End If
@@ -72,7 +72,7 @@ Partial Public Class LookupBox
             If RequestCancellation.IsCancellationRequested OrElse RequestVersion <> _SearchVersion Then Return Array.Empty(Of Object)()
             Stopwatch.Stop()
             _Results = Array.Empty(Of Object)()
-            ShowDropDownStatus(SearchErrorText)
+            ShowDropDownStatus(LookupBox.Localization.SearchErrorText)
             RaiseEvent SearchFailed(Me, New LookupSearchFailedEventArgs(SearchText, Failure))
             Return _Results
         Finally
@@ -100,9 +100,9 @@ Partial Public Class LookupBox
     End Sub
     Private Function FormatCharactersRemainingMessage(RemainingCharacters As Integer) As String
         Try
-            Return String.Format(CharactersRemainingText, RemainingCharacters)
+            Return String.Format(LookupBox.Localization.CharactersRemainingText, RemainingCharacters)
         Catch InvalidFormat As FormatException
-            Return CharactersRemainingText
+            Return LookupBox.Localization.CharactersRemainingText
         End Try
     End Function
 End Class

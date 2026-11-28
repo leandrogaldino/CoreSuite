@@ -142,9 +142,9 @@ Partial Friend Class DateTimeBoxDropDown
     Private Sub ApplyCulture()
         If Calendar Is Nothing OrElse TimePicker Is Nothing Then Return
         Dim IsPortuguese As Boolean = String.Equals(DateTimeCulture.TwoLetterISOLanguageName, "pt", StringComparison.OrdinalIgnoreCase)
-        TimeLabel.Text = If(IsPortuguese, "Hora:", "Time:")
-        ConfirmButton.Text = "OK"
-        CancelButton.Text = If(IsPortuguese, "Cancelar", "Cancel")
+        TimeLabel.Text = If(DateTimeBox.Localization.TimeLabelText, If(IsPortuguese, "Hora:", "Time:"))
+        ConfirmButton.Text = DateTimeBox.Localization.OKButtonText
+        CancelButton.Text = If(DateTimeBox.Localization.CancelButtonText, If(IsPortuguese, "Cancelar", "Cancel"))
         TimePicker.CustomFormat = If(ShowSeconds, DateTimeCulture.DateTimeFormat.LongTimePattern, DateTimeCulture.DateTimeFormat.ShortTimePattern)
         PerformLayout()
     End Sub

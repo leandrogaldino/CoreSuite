@@ -29,12 +29,10 @@ Imports System.Windows.Forms
 <ProvideProperty("ValidationIndicatorPadding", GetType(Control))>
 Public Class ValidationProvider
     Inherits ErrorProvider
-    Private Const DefaultRequiredMessage As String = "{0} is required."
-    Private Const DefaultMinimumLengthMessage As String = "{0} must contain at least {1} characters."
-    Private Const DefaultMaximumLengthMessage As String = "{0} must contain no more than {1} characters."
-    Private Const DefaultInvalidFormatMessage As String = "{0} has an invalid format."
-    Private Const DefaultComparisonMessage As String = "{0} must match {1}."
-    Private Const DefaultCustomMessage As String = "The value in {0} is invalid."
+
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New ValidationProviderLocalizationOptions()
+
     Private Shared ReadOnly RegularExpressionTimeout As TimeSpan = TimeSpan.FromSeconds(1)
     Private ReadOnly _Settings As New Dictionary(Of Control, ControlValidationSettings)
     Private _AutomaticValidation As Boolean = True
@@ -45,12 +43,6 @@ Public Class ValidationProvider
     Private _TrimTextValues As Boolean = True
     Private _CaseSensitiveComparison As Boolean = True
     Private _FocusFirstInvalidControl As Boolean = True
-    Private _RequiredErrorMessage As String = DefaultRequiredMessage
-    Private _MinimumLengthErrorMessage As String = DefaultMinimumLengthMessage
-    Private _MaximumLengthErrorMessage As String = DefaultMaximumLengthMessage
-    Private _InvalidFormatErrorMessage As String = DefaultInvalidFormatMessage
-    Private _ComparisonErrorMessage As String = DefaultComparisonMessage
-    Private _CustomErrorMessage As String = DefaultCustomMessage
     ''' <summary>
     ''' Occurs when the provider needs the value represented by a control.
     ''' </summary>
@@ -202,94 +194,6 @@ Public Class ValidationProvider
         End Get
         Set(value As Boolean)
             _FocusFirstInvalidControl = value
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the default message format used by required rules.
-    ''' </summary>
-    ''' <remarks>Placeholder {0} is replaced by the validation display name.</remarks>
-    <Category("ValidationProvider Messages")>
-    <DefaultValue(DefaultRequiredMessage)>
-    <Description("Defines the default required-field message. Placeholder {0} represents the control display name.")>
-    Public Property RequiredErrorMessage As String
-        Get
-            Return _RequiredErrorMessage
-        End Get
-        Set(value As String)
-            _RequiredErrorMessage = NormalizeMessage(value, DefaultRequiredMessage)
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the default message format used by minimum-length rules.
-    ''' </summary>
-    ''' <remarks>Placeholder {0} is the display name and {1} is the configured minimum length.</remarks>
-    <Category("ValidationProvider Messages")>
-    <DefaultValue(DefaultMinimumLengthMessage)>
-    <Description("Defines the minimum-length message. Placeholders {0} and {1} represent the display name and minimum length.")>
-    Public Property MinimumLengthErrorMessage As String
-        Get
-            Return _MinimumLengthErrorMessage
-        End Get
-        Set(value As String)
-            _MinimumLengthErrorMessage = NormalizeMessage(value, DefaultMinimumLengthMessage)
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the default message format used by maximum-length rules.
-    ''' </summary>
-    ''' <remarks>Placeholder {0} is the display name and {1} is the configured maximum length.</remarks>
-    <Category("ValidationProvider Messages")>
-    <DefaultValue(DefaultMaximumLengthMessage)>
-    <Description("Defines the maximum-length message. Placeholders {0} and {1} represent the display name and maximum length.")>
-    Public Property MaximumLengthErrorMessage As String
-        Get
-            Return _MaximumLengthErrorMessage
-        End Get
-        Set(value As String)
-            _MaximumLengthErrorMessage = NormalizeMessage(value, DefaultMaximumLengthMessage)
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the default message format used by regular-expression and incomplete-mask rules.
-    ''' </summary>
-    <Category("ValidationProvider Messages")>
-    <DefaultValue(DefaultInvalidFormatMessage)>
-    <Description("Defines the invalid-format message. Placeholder {0} represents the control display name.")>
-    Public Property InvalidFormatErrorMessage As String
-        Get
-            Return _InvalidFormatErrorMessage
-        End Get
-        Set(value As String)
-            _InvalidFormatErrorMessage = NormalizeMessage(value, DefaultInvalidFormatMessage)
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the default message format used by comparison rules.
-    ''' </summary>
-    ''' <remarks>Placeholder {0} is the current display name and {1} is the comparison control display name.</remarks>
-    <Category("ValidationProvider Messages")>
-    <DefaultValue(DefaultComparisonMessage)>
-    <Description("Defines the comparison message. Placeholders {0} and {1} represent both control display names.")>
-    Public Property ComparisonErrorMessage As String
-        Get
-            Return _ComparisonErrorMessage
-        End Get
-        Set(value As String)
-            _ComparisonErrorMessage = NormalizeMessage(value, DefaultComparisonMessage)
-        End Set
-    End Property
-    ''' <summary>
-    ''' Gets or sets the fallback message format used by custom validation rules.
-    ''' </summary>
-    <Category("ValidationProvider Messages")>
-    <DefaultValue(DefaultCustomMessage)>
-    <Description("Defines the fallback custom-validation message. Placeholder {0} represents the control display name.")>
-    Public Property CustomErrorMessage As String
-        Get
-            Return _CustomErrorMessage
-        End Get
-        Set(value As String)
-            _CustomErrorMessage = NormalizeMessage(value, DefaultCustomMessage)
         End Set
     End Property
     ''' <summary>
@@ -872,17 +776,17 @@ Public Class ValidationProvider
         If Not String.IsNullOrWhiteSpace(Settings.ValidationMessage) Then Return Settings.ValidationMessage
         Select Case FailureReason
             Case ValidationFailureReason.Required
-                Return FormatMessage(RequiredErrorMessage, DisplayName)
+                Return FormatMessage(ValidationProvider.Localization.RequiredErrorMessage, DisplayName)
             Case ValidationFailureReason.MinimumLength
-                Return FormatMessage(MinimumLengthErrorMessage, DisplayName, Settings.MinimumLength)
+                Return FormatMessage(ValidationProvider.Localization.MinimumLengthErrorMessage, DisplayName, Settings.MinimumLength)
             Case ValidationFailureReason.MaximumLength
-                Return FormatMessage(MaximumLengthErrorMessage, DisplayName, Settings.MaximumLength)
+                Return FormatMessage(ValidationProvider.Localization.MaximumLengthErrorMessage, DisplayName, Settings.MaximumLength)
             Case ValidationFailureReason.InvalidFormat
-                Return FormatMessage(InvalidFormatErrorMessage, DisplayName)
+                Return FormatMessage(ValidationProvider.Localization.InvalidFormatErrorMessage, DisplayName)
             Case ValidationFailureReason.Comparison
-                Return FormatMessage(ComparisonErrorMessage, DisplayName, ComparisonDisplayName)
+                Return FormatMessage(ValidationProvider.Localization.ComparisonErrorMessage, DisplayName, ComparisonDisplayName)
             Case Else
-                Return FormatMessage(CustomErrorMessage, DisplayName)
+                Return FormatMessage(ValidationProvider.Localization.CustomErrorMessage, DisplayName)
         End Select
     End Function
     Private Shared Function FormatMessage(MessageFormat As String, ParamArray Arguments As Object()) As String
@@ -891,9 +795,6 @@ Public Class ValidationProvider
         Catch Failure As FormatException
             Return MessageFormat
         End Try
-    End Function
-    Private Shared Function NormalizeMessage(Value As String, Fallback As String) As String
-        Return If(String.IsNullOrEmpty(Value), Fallback, Value)
     End Function
     Private Function ShouldValidateControl(TargetControl As Control) As Boolean
         If TargetControl.IsDisposed OrElse TargetControl.Disposing Then Return False

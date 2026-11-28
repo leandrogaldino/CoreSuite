@@ -13,13 +13,15 @@ Imports System.Windows.Forms
 Public Partial Class DataGridViewNavigator
     Inherits Component
 
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New DataGridViewNavigatorLocalizationOptions()
+
     Private _DataGridView As DataGridView
     Private _FirstButton As ToolStripButton
     Private _PreviousButton As ToolStripButton
     Private _NextButton As ToolStripButton
     Private _LastButton As ToolStripButton
     Private _PositionLabel As ToolStripLabel
-    Private _PositionFormat As String = "{0} of {1}"
     Private _IsNavigating As Boolean
     Private _IsDisposed As Boolean
 
@@ -97,23 +99,6 @@ Public Partial Class DataGridViewNavigator
         End Set
     End Property
 
-    ''' <summary>Format string with {0}=position and {1}=total navigable rows.</summary>
-    <Category("Navigation")>
-    <Description("Format used for the current row and the total number of rows.")>
-    <DefaultValue("{0} of {1}")>
-    Public Property PositionFormat As String
-        Get
-            Return _PositionFormat
-        End Get
-        Set(value As String)
-            ThrowIfDisposed()
-            If value Is Nothing Then Throw New ArgumentNullException(NameOf(value))
-            ' Validate the format at assignment, not during a grid event.
-            String.Format(value, 0, 0)
-            _PositionFormat = value
-            RefreshButtons()
-        End Set
-    End Property
 
     ''' <summary>Optional ToolStripLabel that displays the current position.</summary>
     <Category("Navigation")>

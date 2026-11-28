@@ -20,6 +20,9 @@ Imports System.Windows.Forms
 Public Class DataGridViewFilterBox
     Inherits CTextBox
 
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New DataGridViewFilterBoxLocalizationOptions()
+
     Private _ButtonMouseOverBackColor As Color
 
     <Category("Appearance"), DefaultValue(GetType(Color), ""), Description("The button background while the pointer is over it. Empty uses the default color.")>
@@ -118,7 +121,7 @@ Public Class DataGridViewFilterBox
         Controls.Add(_ClearButton)
         _ButtonLayout = New EmbeddedTextButtonLayout(Me, _ClearButton, AddressOf _ClearButton.RenderContent, Sub() ClearButtonClick(_ClearButton, EventArgs.Empty))
         UpdateClearButtonLayout()
-        PlaceholderText = "Filter..."
+        PlaceholderText = DataGridViewFilterBox.Localization.DefaultPlaceholderText
     End Sub
     ''' <summary>
     ''' Gets or sets the <see cref="DataGridView"/> whose data source is filtered by this control.

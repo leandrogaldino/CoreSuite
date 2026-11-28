@@ -19,6 +19,9 @@ Imports CoreSuite.Services
 Public Class DataGridViewLayoutManager
     Inherits Component
 
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New DataGridViewLayoutManagerLocalizationOptions()
+
     ''' <summary>
     ''' Occurs when the layout has been successfully loaded and applied.
     ''' </summary>
@@ -46,25 +49,7 @@ Public Class DataGridViewLayoutManager
     <Description("Specifies the file system directory path where layout JSON files are persisted.")>
     Public Shared Property LayoutDirectory As String
 
-    ''' <summary>
-    ''' Gets or sets the text displayed for the option to restore the default column layout.
-    ''' </summary>
-    ''' <value>
-    ''' A string representing the menu item text for restoring grid columns.
-    ''' </value>
-    <Category("DataGridViewLayoutManager")>
-    <Description("Specifies the text displayed in the context menu item for restoring the default column layout.")>
-    Public Shared Property RestoreColumnsText As String = "Restore Columns"
 
-    ''' <summary>
-    ''' Gets or sets the text displayed for the option to clear active sorting from the grid.
-    ''' </summary>
-    ''' <value>
-    ''' A string representing the menu item text for removing column sorting.
-    ''' </value>
-    <Category("DataGridViewLayoutManager")>
-    <Description("Specifies the text displayed in the context menu item for removing grid column sorting.")>
-    Public Shared Property RemoveSortText As String = "Clear Sorting"
 
     ''' <summary>
     ''' Gets or sets the default font used in the column selection context menu.
@@ -329,7 +314,7 @@ Public Class DataGridViewLayoutManager
 
         Button = New ToolStripMenuItem With {
             .Name = "BtnRestoreGridLayout",
-            .Text = RestoreColumnsText
+            .Text = DataGridViewLayoutManager.Localization.RestoreColumnsText
         }
 
         AddHandler Button.Click, AddressOf BtnRestoreGridLayout_Click
@@ -337,7 +322,7 @@ Public Class DataGridViewLayoutManager
 
         Button = New ToolStripMenuItem With {
             .Name = "BtnRemoveSort",
-            .Text = RemoveSortText
+            .Text = DataGridViewLayoutManager.Localization.RemoveSortText
         }
 
         AddHandler Button.Click, AddressOf BtnRemoveSort_Click

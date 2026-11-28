@@ -18,6 +18,9 @@ Imports System.Windows.Forms
 Partial Public Class LookupBox
     Inherits CTextBox
 
+    ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
+    Public Shared ReadOnly Property Localization As New LookupBoxLocalizationOptions()
+
     Private _ButtonMouseOverBackColor As Color
 
     <Category("Appearance"), DefaultValue(GetType(Color), ""), Description("The button background while the pointer is over it. Empty uses the default color.")>
@@ -85,12 +88,6 @@ Partial Public Class LookupBox
     Private _UnselectedBackColor As Color
     Private _UnselectedForeColor As Color
     Private _UpdatingSelectionAppearance As Boolean
-    Private _LoadingText As String = "Searching..."
-    Private _NoResultsText As String = "No results found."
-    Private _SearchErrorText As String = "Unable to load results."
-    Private _SearchNotConfiguredText As String = "Search provider is not configured."
-    Private _CharactersRemainingText As String = "Enter {0} more character(s)."
-    Private _ResultColumnHeaderText As String = "Result"
     Private _DropDownBackColor As Color = Color.White
     Private _DropDownForeColor As Color = SystemColors.ControlText
     Private _DropDownBorderColor As Color = SystemColors.ControlDark
