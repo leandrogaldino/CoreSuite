@@ -134,6 +134,15 @@ Partial Public Class BusyOverlay
             RefreshOverlayAppearance()
         End Set
     End Property
+
+    Private Function ShouldSerializeMessageFont() As Boolean
+        Return Not Equals(MessageFont, Defaults.MessageFont)
+    End Function
+
+    Private Sub ResetMessageFont()
+        MessageFont = Defaults.MessageFont
+    End Sub
+
     ''' <summary>
     ''' Gets or sets the font used for the detail text and progress percentage.
     ''' </summary>
@@ -150,6 +159,15 @@ Partial Public Class BusyOverlay
             RefreshOverlayAppearance()
         End Set
     End Property
+
+    Private Function ShouldSerializeDetailFont() As Boolean
+        Return Not Equals(DetailFont, Defaults.DetailFont)
+    End Function
+
+    Private Sub ResetDetailFont()
+        DetailFont = Defaults.DetailFont
+    End Sub
+
     ''' <summary>
     ''' Gets or sets the color of the primary message.
     ''' </summary>
@@ -375,7 +393,7 @@ Partial Public Class BusyOverlay
     ''' </summary>
     ''' <remarks>
     ''' The existing control is temporarily hosted in the overlay. If it has a parent,
-    ''' the overlay restores that parent when hidden. The control is never disposed here.
+    ''' the overlay restores that parent when hidden. The caller retains ownership of explicitly assigned controls.
     ''' Set MessageText and DetailText to empty strings to display only the UserControl.
     ''' </remarks>
     <Category(CategoryName)>
@@ -383,7 +401,7 @@ Partial Public Class BusyOverlay
     <RefreshProperties(RefreshProperties.All)>
     Public Property CustomControl As UserControl
         Get
-            Return _CustomControl
+            Return If(_CustomControl, _DefaultCustomControl)
         End Get
         Set(value As UserControl)
             If ReferenceEquals(_CustomControl, value) Then Return

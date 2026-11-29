@@ -6,8 +6,8 @@ Partial Public Class BusyOverlay
         If ReferenceEquals(_TargetControl, Value) Then Return
         If Value IsNot Nothing AndAlso Value.IsDisposed Then Throw New ObjectDisposedException(Value.Name, "A disposed control cannot be assigned as the busy overlay target.")
         If IsBusy Then Throw New InvalidOperationException("TargetControl cannot be changed while the component is busy.")
-        If Value IsNot Nothing AndAlso _CustomControl IsNot Nothing AndAlso
-           (ReferenceEquals(Value, _CustomControl) OrElse _CustomControl.Contains(Value)) Then
+        If Value IsNot Nothing AndAlso CustomControl IsNot Nothing AndAlso
+           (ReferenceEquals(Value, CustomControl) OrElse CustomControl.Contains(Value)) Then
             Throw New InvalidOperationException("The target cannot be the custom UserControl or its descendant.")
         End If
         DetachTargetControl()
@@ -18,8 +18,8 @@ Partial Public Class BusyOverlay
     Private Sub AttachTargetControl()
         If _TargetControl Is Nothing Then Return
         AddHandler _TargetControl.ParentChanged, AddressOf TargetControl_ParentChanged
-        AddHandler _TargetControl.LocationChanged, AddressOf TargetControl_BoundsChanged
-        AddHandler _TargetControl.SizeChanged, AddressOf TargetControl_BoundsChanged
+        AddHandler _TargetControl.LocationChanged, AddressOf TargetControl_LocationChanged
+        AddHandler _TargetControl.SizeChanged, AddressOf TargetControl_SizeChanged
         AddHandler _TargetControl.VisibleChanged, AddressOf TargetControl_StateChanged
         AddHandler _TargetControl.Disposed, AddressOf TargetControl_Disposed
         ObserveScrollableParent()
@@ -29,8 +29,8 @@ Partial Public Class BusyOverlay
         StopObservingScrollableParent()
         If _TargetControl Is Nothing Then Return
         RemoveHandler _TargetControl.ParentChanged, AddressOf TargetControl_ParentChanged
-        RemoveHandler _TargetControl.LocationChanged, AddressOf TargetControl_BoundsChanged
-        RemoveHandler _TargetControl.SizeChanged, AddressOf TargetControl_BoundsChanged
+        RemoveHandler _TargetControl.LocationChanged, AddressOf TargetControl_LocationChanged
+        RemoveHandler _TargetControl.SizeChanged, AddressOf TargetControl_SizeChanged
         RemoveHandler _TargetControl.VisibleChanged, AddressOf TargetControl_StateChanged
         RemoveHandler _TargetControl.Disposed, AddressOf TargetControl_Disposed
         _TargetControl = Nothing
@@ -51,7 +51,11 @@ Partial Public Class BusyOverlay
         AttachOverlayViewToTarget()
         SynchronizeOverlayVisibility()
     End Sub
-    Private Sub TargetControl_BoundsChanged(sender As Object, e As EventArgs)
+    Private Sub TargetControl_LocationChanged(sender As Object, e As EventArgs)
+        ' A form carries its overlay with it. A sibling overlay must follow its target.
+        If Not TypeOf _TargetControl Is Form Then UpdateOverlayBounds()
+    End Sub
+    Private Sub TargetControl_SizeChanged(sender As Object, e As EventArgs)
         UpdateOverlayBounds()
         If IsOverlayVisible Then CaptureTargetSnapshot()
     End Sub

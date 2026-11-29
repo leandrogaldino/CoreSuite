@@ -106,7 +106,7 @@ Friend NotInheritable Class BusyOverlayView
     Private Sub SynchronizeCustomControl()
         Dim Desired As UserControl = Nothing
         If _CustomControlActive AndAlso _Owner.IndicatorStyle = BusyOverlayIndicatorStyle.CustomControl Then
-            Desired = _Owner.CustomControl
+            Desired = _Owner.ResolveCustomControl()
             If Desired IsNot Nothing AndAlso Desired.IsDisposed Then Desired = Nothing
         End If
         If ReferenceEquals(Desired, _HostedCustomControl) Then Return

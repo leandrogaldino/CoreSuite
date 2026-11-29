@@ -67,7 +67,6 @@
     <Import Include="System.Threading.Tasks" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Source\BusyOverlayLocalizationOptions.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">
       <AutoGen>True</AutoGen>
@@ -84,25 +83,17 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
-    <Compile Include="Source\BusyOverlay.Events.vb">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Source\BusyOverlay.Operations.vb">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Source\BusyOverlay.Properties.vb">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Source\BusyOverlay.Target.vb">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Source\BusyOverlay.vb">
-      <SubType>Component</SubType>
-    </Compile>
+    <Compile Include="Source\BusyOverlay.Events.vb" />
+    <Compile Include="Source\BusyOverlay.Operations.vb" />
+    <Compile Include="Source\BusyOverlay.Properties.vb" />
+    <Compile Include="Source\BusyOverlay.Target.vb" />
+    <Compile Include="Source\BusyOverlay.vb" />
     <Compile Include="Source\BusyOverlayCancellationEventArgs.vb" />
+    <Compile Include="Source\BusyOverlayDefaultOptions.vb" />
     <Compile Include="Source\BusyOverlayDesigner.vb" />
     <Compile Include="Source\BusyOverlayDesignerActionList.vb" />
     <Compile Include="Source\BusyOverlayIndicatorStyle.vb" />
+    <Compile Include="Source\BusyOverlayLocalizationOptions.vb" />
     <Compile Include="Source\BusyOverlayProgressChangedEventArgs.vb" />
     <Compile Include="Source\BusyOverlayScope.vb" />
     <Compile Include="Source\BusyOverlayView.vb" />

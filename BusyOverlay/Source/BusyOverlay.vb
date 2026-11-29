@@ -19,6 +19,9 @@ Partial Public Class BusyOverlay
     ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
     Public Shared ReadOnly Property Localization As New BusyOverlayLocalizationOptions()
 
+    ''' <summary>Gets the defaults copied by new components. Configure at application startup.</summary>
+    Public Shared ReadOnly Property Defaults As New BusyOverlayDefaultOptions()
+
     Private Const CategoryName As String = "BusyOverlay"
     Private ReadOnly _CancellationSources As New HashSet(Of CancellationTokenSource)
     Private _TargetControl As Control
@@ -51,6 +54,8 @@ Partial Public Class BusyOverlay
     Private _ContentMaximumWidth As Integer = 420
     Private _IndicatorStyle As BusyOverlayIndicatorStyle = BusyOverlayIndicatorStyle.Spinner
     Private _CustomControl As UserControl
+    Private ReadOnly _CustomControlFactory As Func(Of UserControl)
+    Private _DefaultCustomControl As UserControl
     Private _IndicatorColor As Color = SystemColors.Highlight
     Private _IndicatorTrackColor As Color = SystemColors.ControlDark
     Private _IndicatorSize As Integer = 32
@@ -73,6 +78,48 @@ Partial Public Class BusyOverlay
     ''' Initializes a new instance of the <see cref="BusyOverlay"/> class.
     ''' </summary>
     Public Sub New()
+        Me.New(UseApplicationDefaults:=True)
+    End Sub
+
+    Friend Sub New(UseApplicationDefaults As Boolean)
+        If Not UseApplicationDefaults Then Return
+        _CustomControlFactory = Defaults.CustomControlFactory
+        _Enabled = Defaults.Enabled
+        _DetailText = Defaults.DetailText
+        _MessageFont = Defaults.MessageFont
+        _DetailFont = Defaults.DetailFont
+        _MessageForeColor = Defaults.MessageForeColor
+        _DetailForeColor = Defaults.DetailForeColor
+        _OverlayColor = Defaults.OverlayColor
+        _OverlayOpacity = Defaults.OverlayOpacity
+        _CaptureTarget = Defaults.CaptureTarget
+        _ShowContentPanel = Defaults.ShowContentPanel
+        _ContentBackColor = Defaults.ContentBackColor
+        _ContentOpacity = Defaults.ContentOpacity
+        _ContentBorderColor = Defaults.ContentBorderColor
+        _ContentBorderThickness = Defaults.ContentBorderThickness
+        _ContentCornerRadius = Defaults.ContentCornerRadius
+        _ContentPadding = Defaults.ContentPadding
+        _ContentSpacing = Defaults.ContentSpacing
+        _ContentMaximumWidth = Defaults.ContentMaximumWidth
+        _IndicatorStyle = Defaults.IndicatorStyle
+        _IndicatorColor = Defaults.IndicatorColor
+        _IndicatorTrackColor = Defaults.IndicatorTrackColor
+        _IndicatorSize = Defaults.IndicatorSize
+        _IndicatorThickness = Defaults.IndicatorThickness
+        _AnimationInterval = Defaults.AnimationInterval
+        _ProgressBarWidth = Defaults.ProgressBarWidth
+        _ProgressBarHeight = Defaults.ProgressBarHeight
+        _ProgressMinimum = Defaults.ProgressMinimum
+        _ProgressMaximum = Defaults.ProgressMaximum
+        _ShowProgressPercentage = Defaults.ShowProgressPercentage
+        _AllowCancellation = Defaults.AllowCancellation
+        _CancelButtonSize = Defaults.CancelButtonSize
+        _UseWaitCursor = Defaults.UseWaitCursor
+        _BlockKeyboardInput = Defaults.BlockKeyboardInput
+        _OperationDisplayDelay = Defaults.OperationDisplayDelay
+        _MinimumOperationDisplayTime = Defaults.MinimumOperationDisplayTime
+        _ProgressValue = Math.Max(_ProgressMinimum, Math.Min(_ProgressMaximum, 0))
     End Sub
     ''' <summary>
     ''' Initializes a new instance of the <see cref="BusyOverlay"/> class and adds it to the specified component container.
@@ -103,6 +150,10 @@ Partial Public Class BusyOverlay
             _ActiveOperationCount = 0
             DetachTargetControl()
             DisposeOverlayView()
+            If _DefaultCustomControl IsNot Nothing Then
+                _DefaultCustomControl.Dispose()
+                _DefaultCustomControl = Nothing
+            End If
         End If
         MyBase.Dispose(disposing)
     End Sub

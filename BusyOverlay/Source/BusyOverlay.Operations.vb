@@ -222,12 +222,28 @@ Partial Public Class BusyOverlay
         If _TargetControl Is Nothing Then Throw New InvalidOperationException("TargetControl must be assigned before the overlay can be used.")
         If _TargetControl.IsDisposed Then Throw New ObjectDisposedException(_TargetControl.Name, "The busy overlay target has been disposed.")
         If TypeOf _TargetControl IsNot Form AndAlso _TargetControl.Parent Is Nothing Then Throw New InvalidOperationException("TargetControl must be a Form or belong to a parent control.")
+        EnsureUiThread()
         If _IndicatorStyle = BusyOverlayIndicatorStyle.CustomControl AndAlso
-           (_CustomControl Is Nothing OrElse _CustomControl.IsDisposed) Then
+           (ResolveCustomControl() Is Nothing OrElse CustomControl.IsDisposed) Then
             Throw New InvalidOperationException("Assign a valid UserControl to CustomControl before showing a custom indicator.")
         End If
-        EnsureUiThread()
     End Sub
+
+    Friend Function ResolveCustomControl() As UserControl
+        If _CustomControl IsNot Nothing Then Return _CustomControl
+        If _CustomControlFactory Is Nothing Then Return Nothing
+        If _DefaultCustomControl Is Nothing OrElse _DefaultCustomControl.IsDisposed Then
+            Dim Created As UserControl = _CustomControlFactory.Invoke()
+            If Created Is Nothing OrElse Created.IsDisposed OrElse Created.Parent IsNot Nothing OrElse
+               ReferenceEquals(Created, _TargetControl) OrElse
+               (_TargetControl IsNot Nothing AndAlso Created.Contains(_TargetControl)) Then
+                Throw New InvalidOperationException("CustomControlFactory must return a new, unparented UserControl.")
+            End If
+            _DefaultCustomControl = Created
+        End If
+        Return _DefaultCustomControl
+    End Function
+
     Private Sub EnsureUiThread()
         If _TargetControl IsNot Nothing AndAlso _TargetControl.IsHandleCreated AndAlso _TargetControl.InvokeRequired Then Throw New InvalidOperationException("BusyOverlay must be accessed from the UI thread that owns TargetControl.")
     End Sub
