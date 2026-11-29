@@ -41,16 +41,19 @@ Public Partial Class CToolStripRenderer
     End Sub
 
     Protected Overrides Sub OnRenderItemText(e As ToolStripItemTextRenderEventArgs)
-        If e Is Nothing Then Return
+        If e Is Nothing OrElse e.Item Is Nothing Then Return
         Dim Palette As ToolStripPalette = EffectivePalette()
         If Not e.Item.Enabled Then
             e.TextColor = Palette.DisabledForeground
+        ElseIf e.Item.Owner IsNot Nothing AndAlso e.Item.ForeColor <> e.Item.Owner.ForeColor Then
+            e.TextColor = e.Item.ForeColor
         ElseIf IsSystemPaletteActive() AndAlso (e.Item.Selected OrElse e.Item.Pressed) Then
             e.TextColor = Palette.CheckedForeground
         Else
             Dim Button As ToolStripButton = TryCast(e.Item, ToolStripButton)
-            If Button IsNot Nothing AndAlso Button.Checked AndAlso _CheckedButtonStyle = CheckedButtonStyle.Accent AndAlso
-                Not Button.Selected AndAlso Not Button.Pressed Then
+            If Button IsNot Nothing AndAlso
+            Button.Checked AndAlso
+            _CheckedButtonStyle = CheckedButtonStyle.Accent AndAlso Not Button.Selected AndAlso Not Button.Pressed Then
                 e.TextColor = Palette.CheckedForeground
             Else
                 e.TextColor = Palette.Foreground
