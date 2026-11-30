@@ -1,4 +1,4 @@
-﻿<Solution>
+<Solution>
   <Folder Name="/Controls/">
     <Project Path="ActionTextBox/ActionTextBox.vbproj" Id="acb499c6-cd41-4f06-965d-6e9b21c6ea4b" />
     <Project Path="AnimatedBox/AnimatedBox.vbproj" Id="36982107-beae-49af-8159-5e82797b74d9" />
