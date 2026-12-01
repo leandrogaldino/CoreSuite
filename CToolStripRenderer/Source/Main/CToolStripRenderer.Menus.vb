@@ -2,7 +2,7 @@ Imports System.Drawing
 Imports System.Drawing.Drawing2D
 Imports System.Windows.Forms
 
-Public Partial Class CToolStripRenderer
+Partial Public Class CToolStripRenderer
     Protected Overrides Sub OnRenderMenuItemBackground(e As ToolStripItemRenderEventArgs)
         If e Is Nothing OrElse e.Item Is Nothing OrElse Not e.Item.Enabled Then Return
         If Not (e.Item.Selected OrElse e.Item.Pressed) Then Return
