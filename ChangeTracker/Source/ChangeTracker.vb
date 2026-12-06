@@ -117,6 +117,18 @@ Public Class ChangeTracker
     Public Sub SetTrackedProperties(TargetControl As Control, Value As String)
         GetWritableSettings(TargetControl).TrackedProperties = NormalizeNames(Value)
     End Sub
+    ''' <summary>Adds comma-separated property names without replacing the existing property list.</summary>
+    ''' <param name="TargetControl">The control to configure.</param>
+    ''' <param name="Value">Simple property names to append. Empty input leaves the list unchanged.</param>
+    ''' <remarks>Preserves built-in defaults when no explicit list exists. Duplicate names are ignored regardless of case. Stop tracking before changing configuration.</remarks>
+    Public Sub AddTrackedProperties(TargetControl As Control, Value As String)
+        Dim Settings As ControlTrackingSettings = GetWritableSettings(TargetControl)
+        Dim AddedNames As String = NormalizeNames(Value)
+        If AddedNames.Length = 0 Then Return
+        Dim ExistingNames As String = Settings.TrackedProperties
+        If ExistingNames.Length = 0 Then ExistingNames = GetDefaultPropertyNames(TargetControl)
+        Settings.TrackedProperties = NormalizeNames(If(ExistingNames.Length = 0, AddedNames, ExistingNames & ", " & AddedNames))
+    End Sub
     ''' <summary>Gets optional notification events used instead of conventional property notifications.</summary>
     ''' <param name="TargetControl">The control to inspect.</param>
     ''' <returns>The configured event list, or an empty string for automatic discovery.</returns>
@@ -305,6 +317,11 @@ Public Class ChangeTracker
     End Function
     Private Shared Function ResolvePropertyNames(TargetControl As Control, Settings As ControlTrackingSettings) As String
         If Settings.TrackedProperties.Length > 0 Then Return Settings.TrackedProperties
+        Dim DefaultNames As String = GetDefaultPropertyNames(TargetControl)
+        If DefaultNames.Length > 0 Then Return DefaultNames
+        Throw New InvalidOperationException($"Control '{TargetControl.Name}' requires an explicit TrackedProperties value.")
+    End Function
+    Private Shared Function GetDefaultPropertyNames(TargetControl As Control) As String
         If TypeOf TargetControl Is TextBoxBase Then Return "Text"
         If TypeOf TargetControl Is CheckBox Then Return "CheckState"
         If TypeOf TargetControl Is RadioButton Then Return "Checked"
@@ -312,7 +329,7 @@ Public Class ChangeTracker
         If TypeOf TargetControl Is DateTimePicker Then Return "Value"
         If TypeOf TargetControl Is NumericUpDown Then Return "Value"
         If TypeOf TargetControl Is TrackBar Then Return "Value"
-        Throw New InvalidOperationException($"Control '{TargetControl.Name}' requires an explicit TrackedProperties value.")
+        Return String.Empty
     End Function
     Private Shared Sub BuildProperties(TargetControl As Control, Settings As ControlTrackingSettings)
         Dim Descriptors As PropertyDescriptorCollection = TypeDescriptor.GetProperties(TargetControl)

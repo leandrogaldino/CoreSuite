@@ -269,48 +269,61 @@ Partial Public Class LookupBox
     ''' <param name="e">The keyboard event data.</param>
     Protected Overrides Sub OnKeyDown(e As KeyEventArgs)
         MyBase.OnKeyDown(e)
+
         If AllowSelectionLink AndAlso HasSelection AndAlso e.Control Then ApplySelectionLinkAppearance()
+
         If e.KeyCode = Keys.Down AndAlso _DropDown IsNot Nothing AndAlso _DropDown.Visible Then
             _DropDown.MoveSelection(1)
             e.Handled = True
             e.SuppressKeyPress = True
+
         ElseIf e.KeyCode = Keys.Up AndAlso _DropDown IsNot Nothing AndAlso _DropDown.Visible Then
             _DropDown.MoveSelection(-1)
             e.Handled = True
             e.SuppressKeyPress = True
+
         ElseIf _DropDown IsNot Nothing AndAlso _DropDown.Visible AndAlso e.KeyCode = Keys.PageDown Then
             _DropDown.PageSelection(True)
             e.Handled = True
             e.SuppressKeyPress = True
+
         ElseIf _DropDown IsNot Nothing AndAlso _DropDown.Visible AndAlso e.KeyCode = Keys.PageUp Then
             _DropDown.PageSelection(False)
             e.Handled = True
             e.SuppressKeyPress = True
-        ElseIf _DropDown IsNot Nothing AndAlso _DropDown.Visible AndAlso e.KeyCode = Keys.Home Then
+
+        ElseIf _DropDown IsNot Nothing AndAlso _DropDown.Visible AndAlso e.KeyCode = Keys.Home AndAlso Not e.Shift Then
             _DropDown.JumpSelection(False)
             e.Handled = True
             e.SuppressKeyPress = True
-        ElseIf _DropDown IsNot Nothing AndAlso _DropDown.Visible AndAlso e.KeyCode = Keys.End Then
+
+        ElseIf _DropDown IsNot Nothing AndAlso _DropDown.Visible AndAlso e.KeyCode = Keys.End AndAlso Not e.Shift Then
             _DropDown.JumpSelection(True)
             e.Handled = True
             e.SuppressKeyPress = True
+
         ElseIf e.KeyCode = Keys.Enter Then
             Dim Item As Object = _DropDown?.GetSelectedItem()
+
             If Item IsNot Nothing AndAlso _DropDown.Visible Then
                 SelectItemCore(Item)
             ElseIf Not HasSelection AndAlso CanSearchCurrentText() Then
                 StartSearch()
             End If
+
             e.Handled = True
             e.SuppressKeyPress = True
+
         ElseIf e.KeyCode = Keys.Escape Then
             If _DropDown IsNot Nothing AndAlso _DropDown.Visible Then
                 CloseDropDown()
             ElseIf TextLength > 0 OrElse HasSelection Then
                 ClearSelection()
             End If
+
             e.Handled = True
             e.SuppressKeyPress = True
+
         ElseIf e.KeyCode = Keys.F4 OrElse (e.Alt AndAlso e.KeyCode = Keys.Down) Then
             If _Results.Count > 0 Then ShowDropDownResults(_Results)
             e.Handled = True
