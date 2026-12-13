@@ -11,6 +11,7 @@
     <Project Path="ControlContainer/ControlContainer.vbproj" Id="f31e86d4-d899-4b6b-9589-cd725bb72226" />
     <Project Path="ControlSlider/ControlSlider.vbproj" Id="0158e430-fa6a-42b6-97b9-71a57a41563a" />
     <Project Path="CMaskedTextBox/CMaskedTextBox.vbproj" Id="91dc47e3-25d4-476c-99c8-fa9b076e50a2" />
+    <Project Path="CTabControl/CTabControl.vbproj" Id="4d11a4ba-9dbf-4e32-a4bc-5c9cc1fd7bf5" />
     <Project Path="CTextBox/CTextBox.vbproj" Id="e0b4e16e-aa73-4cf9-a230-4c96df0c354d" />
     <Project Path="CurrencyBox/CurrencyBox.vbproj" Id="25f4227f-4fdb-415d-afb2-2971d5636489" />
     <Project Path="DataGridViewContentCopy/DataGridViewContentCopy.vbproj" Id="9288df66-b0a6-4c19-a879-1731d24276f3" />

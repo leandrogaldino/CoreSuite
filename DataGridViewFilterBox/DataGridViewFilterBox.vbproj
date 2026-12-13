@@ -100,6 +100,7 @@
     </Compile>
     <Compile Include="Source\FilterFailedEventArgs.vb" />
     <Compile Include="Source\FilterRequestedEventArgs.vb" />
+    <Compile Include="Source\ToolStripDataGridViewFilterBox.vb" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="My Project\Resources.resx">
