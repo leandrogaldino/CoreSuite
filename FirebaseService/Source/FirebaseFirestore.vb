@@ -37,7 +37,7 @@ Public NotInheritable Class FirebaseFirestore
                     Payload("pageSize") = New JValue(PageSize)
                     If Not String.IsNullOrWhiteSpace(PageToken) Then Payload("pageToken") = New JValue(PageToken)
                     Using Request As HttpRequestMessage = _Client.CreateRequest(HttpMethod.Post, Url)
-                        Request.Content = New StringContent(Payload.ToString(Formatting.None), Encoding.UTF8, "application/json")
+                        Request.Content = New StringContent(Payload.ToString(Formatting.None, Array.Empty(Of JsonConverter)()), Encoding.UTF8, "application/json")
                         Using Response As HttpResponseMessage = Await _Client.SendAsync(Request, FirebaseServiceArea.Firestore, HttpCompletionOption.ResponseContentRead, OperationSource.Token).ConfigureAwait(False)
                             Await FirebaseClient.EnsureSuccessAsync(Response, FirebaseServiceArea.Firestore, OperationSource.Token).ConfigureAwait(False)
                             Dim ResponseBody As String = Await HttpHelper.ReadAsStringAsync(Response.Content, OperationSource.Token).ConfigureAwait(False)
@@ -152,7 +152,7 @@ Public NotInheritable Class FirebaseFirestore
             Try
                 Await _Client.Auth.EnsureValidTokenAsync(OperationSource.Token).ConfigureAwait(False)
                 Using Request As HttpRequestMessage = _Client.CreateRequest(HttpMethod.Post, Url)
-                    Request.Content = New StringContent(Payload.ToString(Formatting.None), Encoding.UTF8, "application/json")
+                    Request.Content = New StringContent(Payload.ToString(Formatting.None, Array.Empty(Of JsonConverter)()), Encoding.UTF8, "application/json")
                     Using Response As HttpResponseMessage = Await _Client.SendAsync(Request, FirebaseServiceArea.Firestore, HttpCompletionOption.ResponseContentRead, OperationSource.Token).ConfigureAwait(False)
                         Await FirebaseClient.EnsureSuccessAsync(Response, FirebaseServiceArea.Firestore, OperationSource.Token).ConfigureAwait(False)
                         Dim ResponseBody As String = Await HttpHelper.ReadAsStringAsync(Response.Content, OperationSource.Token).ConfigureAwait(False)
@@ -196,7 +196,7 @@ Public NotInheritable Class FirebaseFirestore
             Try
                 Await _Client.Auth.EnsureValidTokenAsync(OperationSource.Token).ConfigureAwait(False)
                 Using Request As HttpRequestMessage = _Client.CreateRequest(Method, Url)
-                    Request.Content = New StringContent(Payload.ToString(Formatting.None), Encoding.UTF8, "application/json")
+                    Request.Content = New StringContent(Payload.ToString(Formatting.None, Array.Empty(Of JsonConverter)()), Encoding.UTF8, "application/json")
                     Using Response As HttpResponseMessage = Await _Client.SendAsync(Request, FirebaseServiceArea.Firestore, HttpCompletionOption.ResponseContentRead, OperationSource.Token).ConfigureAwait(False)
                         Await FirebaseClient.EnsureSuccessAsync(Response, FirebaseServiceArea.Firestore, OperationSource.Token).ConfigureAwait(False)
                         Dim ResponseBody As String = Await HttpHelper.ReadAsStringAsync(Response.Content, OperationSource.Token).ConfigureAwait(False)

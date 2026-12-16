@@ -189,7 +189,7 @@ Friend NotInheritable Class FirestoreValueConverter
     End Function
     Private Shared Function ReadStringOrRawNumber(ValueElement As JToken) As String
         If ValueElement.Type = JTokenType.String Then Return FirebaseClient.ReadJsonString(ValueElement)
-        If FirebaseClient.IsJsonNumber(ValueElement) Then Return ValueElement.ToString(Formatting.None)
+        If FirebaseClient.IsJsonNumber(ValueElement) Then Return ValueElement.ToString(Formatting.None, Array.Empty(Of JsonConverter)())
         Throw New JsonException("The Firestore integerValue is invalid.")
     End Function
     Private Shared Function ReadTimestamp(DocumentElement As JToken, PropertyName As String) As DateTime?

@@ -1,4 +1,5 @@
-﻿Imports System.Windows.Forms
+﻿Imports System.Runtime.CompilerServices
+Imports System.Windows.Forms
 Imports CoreSuite.Services
 
 Public Class CMessageBox
@@ -25,7 +26,7 @@ Public Class CMessageBox
     ''' Returns the result of the user's interaction with the message box.
     ''' </returns>
     Public Shared Function Show(Message As String) As DialogResult
-        Return Show(Message, Nothing, CMessageBoxType.Information)
+        Return Show(Message, Title:=Nothing, MessageType:=CMessageBoxType.Information)
     End Function
 
     ''' <summary>
@@ -41,7 +42,7 @@ Public Class CMessageBox
     ''' Returns the result of the user's interaction with the message box.
     ''' </returns>
     Public Shared Function Show(Message As String, Title As String) As DialogResult
-        Return Show(Message, Title, CMessageBoxType.Information)
+        Return Show(Message, Title:=Title, MessageType:=CMessageBoxType.Information)
     End Function
 
     ''' <summary>
@@ -60,7 +61,7 @@ Public Class CMessageBox
     ''' Returns the result of the user's interaction with the message box.
     ''' </returns>
     Public Shared Function Show(Message As String, MessageType As CMessageBoxType) As DialogResult
-        Return Show(Message, Nothing, MessageType)
+        Return Show(Message, Title:=Nothing, MessageType:=MessageType)
     End Function
 
     ''' <summary>
@@ -76,11 +77,19 @@ Public Class CMessageBox
     ''' <param name="Exception">
     ''' The exception associated with the error.
     ''' </param>
+    ''' <param name="CallerLine">Line at the reporting call site.</param>
+    ''' <param name="CallerMember">Member containing the reporting call.</param>
+    ''' <param name="CallerFile">Source path supplied by the compiler. Only the file name is stored in CallerFile.</param>
     ''' <returns>
     ''' Returns the result of the user's interaction with the message box.
     ''' </returns>
-    Public Shared Function Show(Message As String, Exception As Exception) As DialogResult
-        Return Show(Message, Nothing, CMessageBoxType.Error, Exception)
+    Public Shared Function Show(
+        Message As String, Exception As Exception,
+        <CallerLineNumber> Optional CallerLine As Integer = 0,
+        <CallerMemberName> Optional CallerMember As String = Nothing,
+        <CallerFilePath> Optional CallerFile As String = Nothing) As DialogResult
+        Return Show(Message, Nothing, CMessageBoxType.Error, Exception,
+                    CallerLine:=CallerLine, CallerMember:=CallerMember, CallerFile:=CallerFile)
     End Function
 
     ''' <summary>
@@ -99,11 +108,19 @@ Public Class CMessageBox
     ''' <param name="Exception">
     ''' The exception associated with the error.
     ''' </param>
+    ''' <param name="CallerLine">Line at the reporting call site.</param>
+    ''' <param name="CallerMember">Member containing the reporting call.</param>
+    ''' <param name="CallerFile">Source path supplied by the compiler. Only the file name is stored in CallerFile.</param>
     ''' <returns>
     ''' Returns the result of the user's interaction with the message box.
     ''' </returns>
-    Public Shared Function Show(Message As String, Title As String, Exception As Exception) As DialogResult
-        Return Show(Message, Title, CMessageBoxType.Error, Exception)
+    Public Shared Function Show(
+        Message As String, Title As String, Exception As Exception,
+        <CallerLineNumber> Optional CallerLine As Integer = 0,
+        <CallerMemberName> Optional CallerMember As String = Nothing,
+        <CallerFilePath> Optional CallerFile As String = Nothing) As DialogResult
+        Return Show(Message, Title, CMessageBoxType.Error, Exception,
+                    CallerLine:=CallerLine, CallerMember:=CallerMember, CallerFile:=CallerFile)
     End Function
 
     ''' <summary>
@@ -121,11 +138,19 @@ Public Class CMessageBox
     ''' <param name="Exception">
     ''' The exception associated with the error.
     ''' </param>
+    ''' <param name="CallerLine">Line at the reporting call site.</param>
+    ''' <param name="CallerMember">Member containing the reporting call.</param>
+    ''' <param name="CallerFile">Source path supplied by the compiler. Only the file name is stored in CallerFile.</param>
     ''' <returns>
     ''' Returns the result of the user's interaction with the message box.
     ''' </returns>
-    Public Shared Function Show(Message As String, Title As String, ErrorCode As String, Exception As Exception) As DialogResult
-        Return Show(Message, Title, CMessageBoxType.Error, Exception, ErrorCode)
+    Public Shared Function Show(
+        Message As String, Title As String, ErrorCode As String, Exception As Exception,
+        <CallerLineNumber> Optional CallerLine As Integer = 0,
+        <CallerMemberName> Optional CallerMember As String = Nothing,
+        <CallerFilePath> Optional CallerFile As String = Nothing) As DialogResult
+        Return Show(Message, Title, CMessageBoxType.Error, Exception, ErrorCode,
+                    CallerLine:=CallerLine, CallerMember:=CallerMember, CallerFile:=CallerFile)
     End Function
 
     ''' <summary>
@@ -156,6 +181,9 @@ Public Class CMessageBox
     ''' The error code displayed above the message body. This parameter can only be specified
     ''' when <paramref name="MessageType"/> is <see cref="CMessageBoxType.Error"/>.
     ''' </param>
+    ''' <param name="CallerLine">Line at the reporting call site.</param>
+    ''' <param name="CallerMember">Member containing the reporting call.</param>
+    ''' <param name="CallerFile">Source path supplied by the compiler. Only the file name is stored in CallerFile.</param>
     ''' <returns>
     ''' Returns the result of the user's interaction with the message box.
     ''' </returns>
@@ -163,7 +191,12 @@ Public Class CMessageBox
     ''' Thrown when an exception or error code is provided while the message type is different from
     ''' <see cref="CMessageBoxType.Error"/>.
     ''' </exception>
-    Public Shared Function Show(Message As String, Title As String, MessageType As CMessageBoxType, Optional Exception As Exception = Nothing, Optional ErrorCode As String = Nothing) As DialogResult
+    Public Shared Function Show(
+        Message As String, Title As String, MessageType As CMessageBoxType,
+        Optional Exception As Exception = Nothing, Optional ErrorCode As String = Nothing,
+        <CallerLineNumber> Optional CallerLine As Integer = 0,
+        <CallerMemberName> Optional CallerMember As String = Nothing,
+        <CallerFilePath> Optional CallerFile As String = Nothing) As DialogResult
         If Exception IsNot Nothing AndAlso MessageType <> CMessageBoxType.Error Then
             Throw New ArgumentException("The 'Exception' parameter can only be specified when 'MessageType' is 'Error'.", NameOf(Exception))
         End If
@@ -182,7 +215,9 @@ Public Class CMessageBox
                         AdditionalInformations("ErrorCode") = ErrorCode
                     End If
 
-                    Dim Report As ExceptionReport = ExceptionReporter.Capture(Exception, Title, Message, AdditionalInformations)
+                    Dim Report As ExceptionReport = ExceptionReporter.Capture(
+                        Exception, Title, Message, AdditionalInformations,
+                        CallerLine:=CallerLine, CallerMember:=CallerMember, CallerFile:=CallerFile)
                     Dim Json As String = Reporter.Serialize(Report)
 
                     Uc.TxtExceptionBody.Font = Options.MessageFont

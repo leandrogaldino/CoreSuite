@@ -1,4 +1,5 @@
-﻿Imports CoreSuite.Helpers
+﻿Imports System.Runtime.CompilerServices
+Imports CoreSuite.Helpers
 Imports CoreSuite.Services
 Imports System.IO
 Imports System.Text
@@ -40,13 +41,28 @@ Public Class ExceptionReporter
     ''' <param name="Message">An optional user-friendly error message.</param>
     ''' <param name="AdditionalInformations">Optional application-specific diagnostic values.</param>
     ''' <param name="UserSteps">Optional steps or description supplied by the user.</param>
+    ''' <param name="CallerLine">Line at the reporting call site.</param>
+    ''' <param name="CallerMember">Member containing the reporting call.</param>
+    ''' <param name="CallerFile">Source path supplied by the compiler. Only the file name is stored in CallerFile.</param>
     ''' <returns>A populated exception report.</returns>
     ''' <exception cref="ArgumentNullException">Thrown when <paramref name="Exception"/> is <see langword="Nothing"/>.</exception>
-    Public Shared Function Capture(Exception As Exception, Optional Title As String = Nothing, Optional Message As String = Nothing, Optional AdditionalInformations As IDictionary(Of String, Object) = Nothing, Optional UserSteps As String = Nothing) As ExceptionReport
+    Public Shared Function Capture(
+        Exception As Exception,
+        Optional Title As String = Nothing,
+        Optional Message As String = Nothing,
+        Optional AdditionalInformations As IDictionary(Of String, Object) = Nothing,
+        Optional UserSteps As String = Nothing,
+        <CallerLineNumber> Optional CallerLine As Integer = 0,
+        <CallerMemberName> Optional CallerMember As String = Nothing,
+        <CallerFilePath> Optional CallerFile As String = Nothing) As ExceptionReport
         If Exception Is Nothing Then Throw New ArgumentNullException("Exception")
         Dim Report As New ExceptionReport With {
             .Title = Title,
             .Message = Message,
+            .CallerFile = SourceFileName(CallerFile),
+            .CallerMember = CallerMember,
+            .CallerLine = CallerLine,
+            .ApplicationVersion = GetApplicationVersion(),
             .ExceptionMessage = Exception.Message,
             .ExceptionInnerMessage = Exception.InnerException?.Message,
             .StackTrace = Exception.StackTrace,
@@ -61,6 +77,23 @@ Public Class ExceptionReporter
         End If
         Return Report
     End Function
+
+    Private Shared Function SourceFileName(SourcePath As String) As String
+        If String.IsNullOrWhiteSpace(SourcePath) Then Return Nothing
+        Dim Separator = Math.Max(SourcePath.LastIndexOf("\"c), SourcePath.LastIndexOf("/"c))
+        Return SourcePath.Substring(Separator + 1)
+    End Function
+
+    Private Shared Function GetApplicationVersion() As String
+        Try
+            Dim Host = System.Reflection.Assembly.GetEntryAssembly()
+            Return Host?.GetName()?.Version?.ToString()
+        Catch ex As System.Exception
+            ' Version metadata must never prevent an exception from being reported.
+            Return Nothing
+        End Try
+    End Function
+
     ''' <summary>
     ''' Serializes an exception report to JSON.
     ''' </summary>

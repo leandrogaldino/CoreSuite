@@ -10,6 +10,14 @@ Public Class ExceptionReport
     ''' Gets or sets the user-friendly message associated with the error.
     ''' </summary>
     Public Property Message As String
+    ''' <summary>Gets or sets the source file name without its directory.</summary>
+    Public Property CallerFile As String
+    ''' <summary>Gets or sets the member that requested the error report.</summary>
+    Public Property CallerMember As String
+    ''' <summary>Gets or sets the source line of the reporting call, or zero when unavailable.</summary>
+    Public Property CallerLine As Integer
+    ''' <summary>Gets or sets the assembly version of the host application.</summary>
+    Public Property ApplicationVersion As String
     ''' <summary>
     ''' Gets or sets the main exception message.
     ''' </summary>
