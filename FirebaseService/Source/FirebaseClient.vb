@@ -29,7 +29,6 @@ Friend NotInheritable Class FirebaseClient
     Friend Function CreateRequest(Method As HttpMethod, Url As String) As HttpRequestMessage
         ThrowIfDisposed()
         Dim Request As New HttpRequestMessage(Method, Url)
-        If Not String.IsNullOrWhiteSpace(Token) Then Request.Headers.Authorization = New AuthenticationHeaderValue("Bearer", Token)
         Return Request
     End Function
     Friend Function CreateOperationCancellationSource(IsTransfer As Boolean, CancellationToken As CancellationToken) As CancellationTokenSource
@@ -47,6 +46,10 @@ Friend NotInheritable Class FirebaseClient
     Friend Async Function SendAsync(Request As HttpRequestMessage, ServiceArea As FirebaseServiceArea, CompletionOption As HttpCompletionOption, CancellationToken As CancellationToken) As Task(Of HttpResponseMessage)
         ThrowIfDisposed()
         Try
+            If ServiceArea = FirebaseServiceArea.Firestore OrElse ServiceArea = FirebaseServiceArea.Storage Then
+                Dim IdToken = Token
+                If Not String.IsNullOrWhiteSpace(IdToken) Then Request.Headers.Authorization = New AuthenticationHeaderValue("Bearer", IdToken)
+            End If
             Dim Response = Await Http.SendAsync(Request, CompletionOption, CancellationToken).ConfigureAwait(False)
             Dim Code = CInt(Response.StatusCode)
             If Code = 408 OrElse Code = 504 Then

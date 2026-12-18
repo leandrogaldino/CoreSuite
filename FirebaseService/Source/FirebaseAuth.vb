@@ -210,8 +210,10 @@ Public NotInheritable Class FirebaseAuth
                 Try
                     Return Await ExchangeTokenAsync(CurrentRefreshToken, CurrentSessionVersion, CancellationToken).ConfigureAwait(False)
                 Catch ex As FirebaseException When AllowAutoLogin AndAlso Credentials IsNot Nothing AndAlso
-                    (ex.ErrorCode = "INVALID_REFRESH_TOKEN" OrElse ex.ErrorCode = "TOKEN_EXPIRED")
-                    ' Only a rejected refresh token permits a single password sign-in.
+                    (ex.ErrorCode = "INVALID_REFRESH_TOKEN" OrElse
+                     ex.ErrorCode = "TOKEN_EXPIRED" OrElse
+                     (ex.StatusCode = System.Net.HttpStatusCode.Unauthorized AndAlso ex.ErrorCode = "UNAUTHENTICATED"))
+                    ' Retry once with the configured credentials after a rejected refresh.
                 End Try
             End If
             If Not AllowAutoLogin OrElse Credentials Is Nothing Then Return False
