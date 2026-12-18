@@ -93,6 +93,7 @@
     </Compile>
     <Compile Include="Source\FirebaseAuth.vb" />
     <Compile Include="Source\FirebaseClient.vb" />
+    <Compile Include="Source\FirebaseCommunicationEventArgs.vb" />
     <Compile Include="Source\FirebaseException.vb" />
     <Compile Include="Source\FirebaseFirestore.vb" />
     <Compile Include="Source\FirebaseOptions.vb" />

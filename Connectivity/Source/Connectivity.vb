@@ -8,7 +8,13 @@ Imports System.Threading
 Public Class Connectivity
     Implements IDisposable
     Private _LastStatus As Boolean
-    Private _IsMonitoring As Boolean
+    Private ReadOnly _SyncRoot As New Object()
+    Private ReadOnly _CheckLock As New SemaphoreSlim(1, 1)
+    Private _Monitor As Task
+    Public Property OfflineInterval As TimeSpan?
+    Public Property CheckTimeout As TimeSpan = TimeSpan.FromSeconds(5)
+    Public Event CheckCompleted(sender As Object, e As ConnectivityEventArgs)
+    Public Event CheckStarted As EventHandler
     Private _Cancellation As CancellationTokenSource
     Private _HasStatus As Boolean
     Private Shared ReadOnly _Client As New HttpClient() With {.Timeout = TimeSpan.FromSeconds(3)}
@@ -42,7 +48,9 @@ Public Class Connectivity
     ''' </summary>
     Public ReadOnly Property IsMonitoring As Boolean
         Get
-            Return _IsMonitoring
+            SyncLock _SyncRoot
+                Return _Cancellation IsNot Nothing
+            End SyncLock
         End Get
     End Property
     ''' <summary>
@@ -50,57 +58,83 @@ Public Class Connectivity
     ''' </summary>
     Public ReadOnly Property IsConnected As Boolean
         Get
-            Return _HasStatus AndAlso _LastStatus
+            SyncLock _SyncRoot
+                Return _HasStatus AndAlso _LastStatus
+            End SyncLock
         End Get
     End Property
     ''' <summary>
     ''' Starts continuous background monitoring of internet connectivity.
     ''' </summary>
     Public Sub StartMonitoring()
-        If _IsMonitoring Then Return
-        _Cancellation?.Dispose()
-        _Cancellation = New CancellationTokenSource()
-        _IsMonitoring = True
-        Dim Task As Task = MonitorConnectivity()
+        SyncLock _SyncRoot
+            If _Cancellation IsNot Nothing Then Return
+            _HasStatus = False
+            Dim Source As New CancellationTokenSource()
+            _Cancellation = Source
+            _Monitor = Task.Run(Function() MonitorConnectivity(Source))
+        End SyncLock
     End Sub
-    ''' <summary>
-    ''' Runs the asynchronous loop that periodically checks connectivity,
-    ''' raising the corresponding events whenever the status changes.
-    ''' </summary>
-    ''' <returns>A task representing the asynchronous monitoring operation.</returns>
-    Private Async Function MonitorConnectivity() As Task
+
+    Private Async Function MonitorConnectivity(Source As CancellationTokenSource) As Task
+        Dim Token = Source.Token
         Try
-            _LastStatus = Await IsAvailableAsync().ConfigureAwait(False)
-            While _IsMonitoring
-                Dim currentStatus = Await IsAvailableAsync().ConfigureAwait(False)
-                If currentStatus <> _LastStatus Then
-                    CheckStatusChange(currentStatus)
-                End If
-                Await Task.Delay(MonitoringInterval, _Cancellation.Token).ConfigureAwait(False)
+            While Not Token.IsCancellationRequested
+                Try
+                    Await CheckAsync(Token).ConfigureAwait(False)
+                Catch ex As OperationCanceledException When Token.IsCancellationRequested
+                    Exit While
+                Catch ex As Exception
+                    Diagnostics.Trace.TraceError(ex.Message)
+                End Try
+                Dim Interval = If(IsConnected, MonitoringInterval, OfflineInterval.GetValueOrDefault(MonitoringInterval))
+                If Interval <= TimeSpan.Zero OrElse Interval.TotalMilliseconds > Integer.MaxValue Then Interval = TimeSpan.FromSeconds(1)
+                Await Task.Delay(Interval, Token).ConfigureAwait(False)
             End While
-        Catch ex As OperationCanceledException
-        Catch ex As Exception
+        Catch ex As OperationCanceledException When Token.IsCancellationRequested
+        Finally
+            SyncLock _SyncRoot
+                If _Cancellation Is Source Then _Cancellation = Nothing
+                Source.Dispose()
+            End SyncLock
         End Try
     End Function
-    ''' <summary>
-    ''' Stops the currently running connectivity monitoring.
-    ''' </summary>
+
     Public Sub StopMonitoring()
-        If Not _IsMonitoring Then Return
-        _IsMonitoring = False
-        Dim cancellation = _Cancellation
-        _Cancellation = Nothing
-        cancellation?.Cancel()
-        cancellation?.Dispose()
+        SyncLock _SyncRoot
+            Dim Source = _Cancellation
+            _Cancellation = Nothing
+            Source?.Cancel()
+        End SyncLock
     End Sub
-    ''' <summary>
-    ''' Updates the stored connectivity status and raises the appropriate events
-    ''' based on the new state.
-    ''' </summary>
-    ''' <param name="CurrentStatus">The currently detected connectivity status.</param>
+
+    Public Function CheckNowAsync() As Task
+        SyncLock _SyncRoot
+            If _Cancellation Is Nothing Then Return Task.CompletedTask
+            Return CheckAsync(_Cancellation.Token)
+        End SyncLock
+    End Function
+
+    Private Async Function CheckAsync(Token As CancellationToken) As Task
+        Await _CheckLock.WaitAsync(Token).ConfigureAwait(False)
+        Try
+            RaiseEvent CheckStarted(Me, EventArgs.Empty)
+            Dim Available = Await ProbeAsync(Token).ConfigureAwait(False)
+            Dim Changed As Boolean
+            SyncLock _SyncRoot
+                Token.ThrowIfCancellationRequested()
+                Changed = Not _HasStatus OrElse Available <> _LastStatus
+                _HasStatus = True
+                _LastStatus = Available
+            End SyncLock
+            If Changed Then CheckStatusChange(Available)
+            RaiseEvent CheckCompleted(Me, New ConnectivityEventArgs(Available))
+        Finally
+            _CheckLock.Release()
+        End Try
+    End Function
+
     Private Sub CheckStatusChange(CurrentStatus As Boolean)
-        _LastStatus = CurrentStatus
-        _HasStatus = True
         Dim Args As New ConnectivityEventArgs(CurrentStatus)
         RaiseEvent ConnectivityChanged(Me, Args)
         If CurrentStatus Then
@@ -114,8 +148,24 @@ Public Class Connectivity
     ''' testing access to a list of known endpoints.
     ''' </summary>
     ''' <returns>A task that returns <c>True</c> if any endpoint responds successfully; otherwise, <c>False</c>.</returns>
-    Public Async Function IsAvailableAsync() As Task(Of Boolean)
-        Dim Token = If(_Cancellation?.Token, CancellationToken.None)
+    Public Function IsAvailableAsync() As Task(Of Boolean)
+        SyncLock _SyncRoot
+            Return ProbeAsync(If(_Cancellation?.Token, CancellationToken.None))
+        End SyncLock
+    End Function
+
+    Private Async Function ProbeAsync(Caller As CancellationToken) As Task(Of Boolean)
+        Using Cycle = CancellationTokenSource.CreateLinkedTokenSource(Caller)
+            Cycle.CancelAfter(CheckTimeout)
+            Try
+                Return Await ProbeAddressesAsync(Cycle.Token).ConfigureAwait(False)
+            Catch ex As OperationCanceledException When Not Caller.IsCancellationRequested
+                Return False
+            End Try
+        End Using
+    End Function
+
+    Private Async Function ProbeAddressesAsync(Token As CancellationToken) As Task(Of Boolean)
         For Each Address In _Addresses
             Try
                 Using Request As New HttpRequestMessage(HttpMethod.Head, Address)
@@ -131,7 +181,6 @@ Public Class Connectivity
             Catch ex As OperationCanceledException
                 If Token.IsCancellationRequested Then Throw
             Catch ex As HttpRequestException
-            Catch ex As Exception
             End Try
         Next
         Return False

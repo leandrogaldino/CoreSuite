@@ -13,6 +13,30 @@ Public NotInheritable Class FirebaseService
     Private _Firestore As FirebaseFirestore
     Private _Storage As FirebaseStorage
     Private _Disposed As Boolean
+    Private _LastCommunication As FirebaseCommunicationEventArgs
+    ''' <summary>Reports each new observation, including repeated results after a network interruption.</summary>
+    Public Event CommunicationStatusChanged As EventHandler(Of FirebaseCommunicationEventArgs)
+
+    Public ReadOnly Property LastCommunication As FirebaseCommunicationEventArgs
+        Get
+            SyncLock _SyncRoot
+                Return _LastCommunication
+            End SyncLock
+        End Get
+    End Property
+
+    Private Sub OnCommunicationCompleted(Sender As Object, Args As FirebaseCommunicationEventArgs)
+        SyncLock _SyncRoot
+            If _Disposed OrElse Sender IsNot _Client Then Return
+            If _LastCommunication IsNot Nothing AndAlso _LastCommunication.TimestampUtc > Args.TimestampUtc Then Return
+            _LastCommunication = Args
+        End SyncLock
+        Try
+            RaiseEvent CommunicationStatusChanged(Me, Args)
+        Catch ex As Exception
+            Diagnostics.Trace.TraceError(ex.Message)
+        End Try
+    End Sub
     ''' <summary>
     ''' Gets a value indicating whether the service has been initialized.
     ''' </summary>
@@ -143,6 +167,9 @@ Public NotInheritable Class FirebaseService
                 Throw New ObjectDisposedException(NameOf(FirebaseService))
             End If
             Dim PreviousClient As FirebaseClient = _Client
+            If PreviousClient IsNot Nothing Then RemoveHandler PreviousClient.CommunicationCompleted, AddressOf OnCommunicationCompleted
+            _LastCommunication = Nothing
+            AddHandler NewClient.CommunicationCompleted, AddressOf OnCommunicationCompleted
             _Client = NewClient
             _Auth = NewAuth
             _Firestore = NewFirestore
@@ -163,7 +190,10 @@ Public NotInheritable Class FirebaseService
             If _Disposed Then Return
             _Disposed = True
             If _Auth IsNot Nothing Then _Auth.Logout()
-            If _Client IsNot Nothing Then _Client.Dispose()
+            If _Client IsNot Nothing Then
+                RemoveHandler _Client.CommunicationCompleted, AddressOf OnCommunicationCompleted
+                _Client.Dispose()
+            End If
             _Client = Nothing
             _Auth = Nothing
             _Firestore = Nothing

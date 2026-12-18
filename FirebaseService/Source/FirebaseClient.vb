@@ -12,6 +12,7 @@ Friend NotInheritable Class FirebaseClient
     Friend ReadOnly Property Options As FirebaseOptions
     Friend ReadOnly Property Http As HttpClient
     Friend Property Auth As FirebaseAuth
+    Friend Event CommunicationCompleted As EventHandler(Of FirebaseCommunicationEventArgs)
     Friend Property Token As String
     Friend ReadOnly Property FirestoreDocumentRoot As String
         Get
@@ -35,17 +36,41 @@ Friend NotInheritable Class FirebaseClient
         ThrowIfDisposed()
         Dim Source As CancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken)
         Dim OperationTimeout As TimeSpan = If(IsTransfer, Options.TransferTimeout, Options.RequestTimeout)
-        If OperationTimeout <> Timeout.InfiniteTimeSpan Then Source.CancelAfter(OperationTimeout)
+        If OperationTimeout <> Timeout.InfiniteTimeSpan Then
+            Source.Token.Register(Sub()
+                                      If Not CancellationToken.IsCancellationRequested Then Report(FirebaseCommunicationStatus.TimedOut)
+                                  End Sub)
+            Source.CancelAfter(OperationTimeout)
+        End If
         Return Source
     End Function
     Friend Async Function SendAsync(Request As HttpRequestMessage, ServiceArea As FirebaseServiceArea, CompletionOption As HttpCompletionOption, CancellationToken As CancellationToken) As Task(Of HttpResponseMessage)
         ThrowIfDisposed()
         Try
-            Return Await Http.SendAsync(Request, CompletionOption, CancellationToken).ConfigureAwait(False)
+            Dim Response = Await Http.SendAsync(Request, CompletionOption, CancellationToken).ConfigureAwait(False)
+            Dim Code = CInt(Response.StatusCode)
+            If Code = 408 OrElse Code = 504 Then
+                Report(FirebaseCommunicationStatus.TimedOut)
+            ElseIf Code >= 500 OrElse Code = 429 Then
+                Report(FirebaseCommunicationStatus.Unavailable)
+            ElseIf Code = 401 OrElse (ServiceArea = FirebaseServiceArea.Authentication AndAlso Not Response.IsSuccessStatusCode) Then
+                Report(FirebaseCommunicationStatus.AuthenticationFailed)
+            ElseIf ServiceArea <> FirebaseServiceArea.Authentication Then
+                ' A denied request or missing document still confirms that the endpoint answered.
+                Report(FirebaseCommunicationStatus.Connected)
+            End If
+            Return Response
         Catch ex As HttpRequestException
+            Report(FirebaseCommunicationStatus.NetworkError)
             Throw FirebaseException.CreateNetwork(ServiceArea, ex)
+        Catch ex As OperationCanceledException When Not CancellationToken.IsCancellationRequested
+            Report(FirebaseCommunicationStatus.TimedOut)
+            Throw
         End Try
     End Function
+    Friend Sub Report(Status As FirebaseCommunicationStatus)
+        RaiseEvent CommunicationCompleted(Me, New FirebaseCommunicationEventArgs(Status))
+    End Sub
     Friend Shared Async Function EnsureSuccessAsync(Response As HttpResponseMessage, ServiceArea As FirebaseServiceArea, CancellationToken As CancellationToken) As Task
         If Response.IsSuccessStatusCode Then Return
         Dim RequestException As FirebaseException = Await FirebaseException.FromResponseAsync(ServiceArea, Response, CancellationToken).ConfigureAwait(False)

@@ -148,7 +148,7 @@ Public NotInheritable Class FirebaseAuth
     ''' <returns><see langword="True"/> when the session was refreshed; <see langword="False"/> when no refresh token is stored.</returns>
     ''' <exception cref="FirebaseException">Firebase rejects the refresh token, returns an invalid response or cannot be reached.</exception>
     Public Function RefreshSessionAsync(Optional CancellationToken As CancellationToken = Nothing) As Task(Of Boolean)
-        Return RefreshSessionCoreAsync(True, CancellationToken)
+        Return RefreshSessionCoreAsync(True, False, CancellationToken)
     End Function
     ''' <summary>
     ''' Ensures a valid ID token by refreshing it or signing in automatically when configured.
@@ -157,7 +157,25 @@ Public NotInheritable Class FirebaseAuth
     ''' <exception cref="FirebaseException">No refreshable session exists or the refresh operation fails.</exception>
     Public Async Function EnsureValidTokenAsync(Optional CancellationToken As CancellationToken = Nothing) As Task
         If Not TokenNeedsRefresh() Then Return
-        If Not Await RefreshSessionCoreAsync(False, CancellationToken).ConfigureAwait(False) Then Throw FirebaseException.CreateAuthenticationRequired()
+        If Not Await RefreshSessionCoreAsync(False, True, CancellationToken).ConfigureAwait(False) Then Throw FirebaseException.CreateAuthenticationRequired()
+    End Function
+    ''' <summary>
+    ''' Contacts Firebase Authentication even when the cached ID token is still valid.
+    ''' Reports the outcome without accessing Firestore or Storage.
+    ''' </summary>
+    Public Async Function VerifyAuthenticationAsync(Optional CancellationToken As CancellationToken = Nothing) As Task
+        Try
+            If Not Await RefreshSessionCoreAsync(True, True, CancellationToken).ConfigureAwait(False) Then Throw FirebaseException.CreateAuthenticationRequired()
+            _Client.Report(FirebaseCommunicationStatus.Connected)
+        Catch ex As FirebaseException
+            Select Case ex.ErrorCode
+                Case "AUTHENTICATION_REQUIRED"
+                    _Client.Report(FirebaseCommunicationStatus.AuthenticationFailed)
+                Case "INVALID_RESPONSE"
+                    _Client.Report(FirebaseCommunicationStatus.Unavailable)
+            End Select
+            Throw
+        End Try
     End Function
     ''' <summary>
     ''' Clears the session and automatic sign-in credentials.
@@ -176,7 +194,7 @@ Public NotInheritable Class FirebaseAuth
         _Email = Nothing
         _AutoLoginCredentials = Nothing
     End Sub
-    Private Async Function RefreshSessionCoreAsync(ForceRefresh As Boolean, CancellationToken As CancellationToken) As Task(Of Boolean)
+    Private Async Function RefreshSessionCoreAsync(ForceRefresh As Boolean, AllowAutoLogin As Boolean, CancellationToken As CancellationToken) As Task(Of Boolean)
         Await _AuthenticationLock.WaitAsync(CancellationToken).ConfigureAwait(False)
         Try
             If Not ForceRefresh AndAlso Not TokenNeedsRefresh() Then Return True
@@ -191,12 +209,12 @@ Public NotInheritable Class FirebaseAuth
             If Not String.IsNullOrWhiteSpace(CurrentRefreshToken) Then
                 Try
                     Return Await ExchangeTokenAsync(CurrentRefreshToken, CurrentSessionVersion, CancellationToken).ConfigureAwait(False)
-                Catch ex As FirebaseException When Not ForceRefresh AndAlso Credentials IsNot Nothing AndAlso
+                Catch ex As FirebaseException When AllowAutoLogin AndAlso Credentials IsNot Nothing AndAlso
                     (ex.ErrorCode = "INVALID_REFRESH_TOKEN" OrElse ex.ErrorCode = "TOKEN_EXPIRED")
                     ' Only a rejected refresh token permits a single password sign-in.
                 End Try
             End If
-            If ForceRefresh OrElse Credentials Is Nothing Then Return False
+            If Not AllowAutoLogin OrElse Credentials Is Nothing Then Return False
             SyncLock _SessionLock
                 If CurrentSessionVersion <> _SessionVersion Then Return False
             End SyncLock
