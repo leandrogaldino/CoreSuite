@@ -4,7 +4,7 @@ Imports System.Security.Cryptography
 Imports System.Text
 
 ''' <summary>Provides shared cryptographic buffer, randomness and key derivation operations.</summary>
-Public NotInheritable Class Helper
+Friend NotInheritable Class Helper
     Private Const BCryptAlgHandleHmacFlag As Integer = &H8
 
     Private Sub New()
