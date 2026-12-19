@@ -88,6 +88,7 @@
     <Compile Include="Source\ChangeTrackerDesigner.vb" />
     <Compile Include="Source\ChangeTrackerDesignerActionList.vb" />
     <Compile Include="Source\ChangeTrackingResult.vb" />
+    <Compile Include="Source\CollectionTracking.vb" />
     <Compile Include="Source\ControlTrackingSettings.vb" />
     <Compile Include="Source\HasChangesChangedEventArgs.vb" />
     <Compile Include="Source\TrackedPropertyChangedEventArgs.vb" />

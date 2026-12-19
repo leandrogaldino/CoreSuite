@@ -2,7 +2,7 @@
 
 
 ''' <summary>Describes one property that differs from the accepted baseline.</summary>
-''' <remarks>Values are scalar snapshots. The control reference remains live and can subsequently be disposed.</remarks>
+''' <remarks>Values are scalars or immutable CollectionSnapshot instances. The control reference remains live and can subsequently be disposed.</remarks>
 Public NotInheritable Class ChangeTrackingResult
     ''' <summary>Initializes an immutable description of a changed property.</summary>
     ''' <param name="TargetControl">The control owning the property.</param>

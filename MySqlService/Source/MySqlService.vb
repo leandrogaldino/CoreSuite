@@ -55,6 +55,7 @@ Public NotInheritable Class MySqlService
     ''' <param name="Operation">The operation that receives the active transaction.</param>
     ''' <param name="IsolationLevel">The transaction isolation level.</param>
     ''' <returns>The value returned by <paramref name="Operation"/>.</returns>
+    ''' <remarks>Normal completion requests a commit. Returning False or Nothing also requests a commit. Throw an exception from the operation to request rollback. Rollback is attempted on failure.</remarks>
     Public Function ExecuteInTransaction(Of TResult)(Operation As Func(Of MySqlTransactionContext, TResult), Optional IsolationLevel As IsolationLevel = IsolationLevel.ReadCommitted) As TResult
         Try
             If Operation Is Nothing Then Throw New ArgumentNullException("Operation")
@@ -80,6 +81,7 @@ Public NotInheritable Class MySqlService
     ''' </summary>
     ''' <param name="Operation">The action that receives the active transaction.</param>
     ''' <param name="IsolationLevel">The transaction isolation level.</param>
+    ''' <remarks>Normal completion requests a commit. Throw an exception from the operation to request rollback. Rollback is attempted on failure.</remarks>
     Public Sub ExecuteInTransaction(Operation As Action(Of MySqlTransactionContext), Optional IsolationLevel As IsolationLevel = IsolationLevel.ReadCommitted)
         Try
             If Operation Is Nothing Then Throw New ArgumentNullException("Operation")
@@ -107,6 +109,7 @@ Public NotInheritable Class MySqlService
     ''' <param name="IsolationLevel">The transaction isolation level.</param>
     ''' <param name="CancellationToken">The token used to cancel connection opening, the operation, or commit.</param>
     ''' <returns>The value returned by <paramref name="Operation"/>.</returns>
+    ''' <remarks>Normal completion requests a commit. Returning False or Nothing also requests a commit. Throw an exception from the operation to request rollback. Rollback is attempted on failure.</remarks>
     Public Async Function ExecuteInTransactionAsync(Of TResult)(Operation As Func(Of MySqlTransactionContext, CancellationToken, Task(Of TResult)), Optional IsolationLevel As IsolationLevel = IsolationLevel.ReadCommitted, Optional CancellationToken As CancellationToken = Nothing) As Task(Of TResult)
         Try
             If Operation Is Nothing Then Throw New ArgumentNullException("Operation")
@@ -136,6 +139,7 @@ Public NotInheritable Class MySqlService
     ''' <param name="IsolationLevel">The transaction isolation level.</param>
     ''' <param name="CancellationToken">The token used to cancel connection opening, the action, or commit.</param>
     ''' <returns>A task representing the complete transaction.</returns>
+    ''' <remarks>Normal completion requests a commit. Throw an exception from the operation to request rollback. Rollback is attempted on failure.</remarks>
     Public Async Function ExecuteInTransactionAsync(Operation As Func(Of MySqlTransactionContext, CancellationToken, Task), Optional IsolationLevel As IsolationLevel = IsolationLevel.ReadCommitted, Optional CancellationToken As CancellationToken = Nothing) As Task
         Try
             If Operation Is Nothing Then Throw New ArgumentNullException("Operation")

@@ -12,15 +12,18 @@ Friend NotInheritable Class ControlTrackingSettings
     Public Property AutomaticTracking As Boolean = True
     ''' <summary>Gets the property snapshots created when tracking starts.</summary>
     Public ReadOnly Property Properties As New List(Of TrackedPropertyState)
+    Public ReadOnly Property Collections As New Dictionary(Of String, CollectionTracking)(StringComparer.OrdinalIgnoreCase)
     ''' <summary>Gets the subscriptions owned by the tracker for this control.</summary>
     Public ReadOnly Property Subscriptions As New List(Of TrackingSubscription)
 End Class
-''' <summary>Stores a scalar property's baseline and last observed value.</summary>
+''' <summary>Stores a tracked value's baseline and last observed value.</summary>
 Friend NotInheritable Class TrackedPropertyState
     ''' <summary>Gets or sets the control owning the tracked property.</summary>
     Public Property TargetControl As Control
     ''' <summary>Gets or sets the descriptor used to read and observe the property.</summary>
     Public Property Descriptor As PropertyDescriptor
+    Public Property Collection As CollectionTracking
+    Public Property Name As String
     ''' <summary>Gets or sets the accepted baseline value.</summary>
     Public Property OriginalValue As Object
     ''' <summary>Gets or sets the most recently observed value.</summary>

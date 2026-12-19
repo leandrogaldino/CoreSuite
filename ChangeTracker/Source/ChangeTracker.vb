@@ -1,7 +1,7 @@
 ﻿Imports System.ComponentModel
 Imports System.Windows.Forms
 ''' <summary>Tracks Windows Forms control properties against an explicitly accepted baseline.</summary>
-''' <remarks>Configure extender properties in the designer, load the form values, and call AcceptChanges. All operations must run on the thread that created the component. Only scalar values are supported.</remarks>
+''' <remarks>Configure extender properties in the designer, load the form values, and call AcceptChanges. All operations must run on the thread that created the component. Use TrackCollection for ordered collections of scalar projections.</remarks>
 <DefaultEvent("HasChangesChanged")>
 <Description("Tracks configured control properties and exposes a centralized Boolean change state.")>
 <DesignerCategory("Component")>
@@ -161,6 +161,36 @@ Public Class ChangeTracker
     Public Sub SetAutomaticTracking(TargetControl As Control, Value As Boolean)
         GetWritableSettings(TargetControl).AutomaticTracking = Value
     End Sub
+    ''' <summary>Registers one ordered collection as a named change on a control before tracking starts.</summary>
+    ''' <typeparam name="T">The item type.</typeparam>
+    ''' <param name="TargetControl">Owner used in change events and results. Disposing it removes the registration.</param>
+    ''' <param name="Name">Unique name for this collection on the owner.</param>
+    ''' <param name="Source">Returns the current collection. Nothing is treated as empty.</param>
+    ''' <param name="Values">Returns scalar values per item. Include a stable key to distinguish equal items.</param>
+    ''' <param name="AutomaticTracking">Observe collection and item notifications independently of the owner's scalar settings.</param>
+    ''' <remarks>Changes count once per collection. Results contain CollectionSnapshot values.
+    ''' INotifyCollectionChanged, IBindingList and INotifyPropertyChanged events must run on the owner thread.
+    ''' Call RefreshChanges after replacing the source or making changes without notifications.
+    ''' StopTracking retains registrations. Register the same name again while stopped to replace it.</remarks>
+    ''' <example><code>Tracker.TrackCollection(Of Product)(Me, "Products", Function() Products, Function(P) New Object() {P.ID, P.Name})</code></example>
+    Public Sub TrackCollection(Of T)(TargetControl As Control, Name As String, Source As Func(Of IEnumerable(Of T)),
+                                     Values As Func(Of T, Object()), Optional AutomaticTracking As Boolean = True)
+        If String.IsNullOrWhiteSpace(Name) Then Throw New ArgumentException("A collection name is required.", NameOf(Name))
+        If Source Is Nothing Then Throw New ArgumentNullException(NameOf(Source))
+        If Values Is Nothing Then Throw New ArgumentNullException(NameOf(Values))
+        Dim Settings = GetWritableSettings(TargetControl)
+        Dim Refresh As Action = Nothing
+        If AutomaticTracking Then Refresh = AddressOf RefreshChanges
+        Settings.Collections(Name.Trim()) = New CollectionTracking(Function() Source(), Function(Item) Values(DirectCast(Item, T)), Refresh)
+    End Sub
+
+    ''' <summary>Removes a named collection registration while tracking is stopped.</summary>
+    Public Function UntrackCollection(TargetControl As Control, Name As String) As Boolean
+        If String.IsNullOrWhiteSpace(Name) Then Throw New ArgumentException("A collection name is required.", NameOf(Name))
+        Dim Settings = FindSettings(TargetControl)
+        Return Settings IsNot Nothing AndAlso GetWritableSettings(TargetControl).Collections.Remove(Name.Trim())
+    End Function
+
     ''' <summary>Validates configuration, captures initial values, and attaches notification handlers.</summary>
     ''' <remarks>Repeated calls while active refresh the current state without replacing the baseline. Design-time calls do nothing. Failed initialization releases subscriptions and leaves tracking stopped.</remarks>
     Public Sub StartTracking()
@@ -177,6 +207,12 @@ Public Class ChangeTracker
             Next
             For Each Pair As KeyValuePair(Of Control, ControlTrackingSettings) In _Settings
                 If Pair.Value.TrackChanges AndAlso Pair.Value.AutomaticTracking Then AttachNotifications(Pair.Key, Pair.Value)
+                For Each Entry In Pair.Value.Collections
+                    Dim State As New TrackedPropertyState With {.TargetControl = Pair.Key, .Name = Entry.Key, .Collection = Entry.Value}
+                    State.OriginalValue = ReadValue(State)
+                    State.CurrentValue = State.OriginalValue
+                    Pair.Value.Properties.Add(State)
+                Next
             Next
             _IsTracking = True
         Catch
@@ -233,7 +269,7 @@ Public Class ChangeTracker
                 Dim Count As Integer = Values.Where(Function(Pair) Not Object.Equals(Pair.Key.OriginalValue, Pair.Value)).Count()
                 For Each Pair As KeyValuePair(Of TrackedPropertyState, Object) In Values
                     Dim State As TrackedPropertyState = Pair.Key
-                    If Not Object.Equals(State.CurrentValue, Pair.Value) Then Changes.Add(New TrackedPropertyChangedEventArgs(State.TargetControl, State.Descriptor.Name, State.OriginalValue, State.CurrentValue, Pair.Value, Count > 0, Count))
+                    If Not Object.Equals(State.CurrentValue, Pair.Value) Then Changes.Add(New TrackedPropertyChangedEventArgs(State.TargetControl, State.Name, State.OriginalValue, State.CurrentValue, Pair.Value, Count > 0, Count))
                     State.CurrentValue = Pair.Value
                 Next
                 PublishState(Count)
@@ -253,7 +289,7 @@ Public Class ChangeTracker
         Dim Results As New List(Of ChangeTrackingResult)
         For Each Settings As ControlTrackingSettings In _Settings.Values
             For Each State As TrackedPropertyState In Settings.Properties
-                If Not Object.Equals(State.OriginalValue, State.CurrentValue) Then Results.Add(New ChangeTrackingResult(State.TargetControl, State.Descriptor.Name, State.OriginalValue, State.CurrentValue))
+                If Not Object.Equals(State.OriginalValue, State.CurrentValue) Then Results.Add(New ChangeTrackingResult(State.TargetControl, State.Name, State.OriginalValue, State.CurrentValue))
             Next
         Next
         Return Results.AsReadOnly()
@@ -336,22 +372,29 @@ Public Class ChangeTracker
         For Each Name As String In ResolvePropertyNames(TargetControl, Settings).Split(","c)
             Dim Descriptor As PropertyDescriptor = Descriptors.Find(Name.Trim(), True)
             If Descriptor Is Nothing Then Throw New InvalidOperationException($"Property '{Name.Trim()}' was not found on control '{TargetControl.Name}'.")
-            Dim State As New TrackedPropertyState With {.TargetControl = TargetControl, .Descriptor = Descriptor}
+            If Settings.Collections.ContainsKey(Descriptor.Name) Then Throw New InvalidOperationException($"'{Descriptor.Name}' is already registered as a collection.")
+            Dim State As New TrackedPropertyState With {.TargetControl = TargetControl, .Descriptor = Descriptor, .Name = Descriptor.Name}
             Dim Value As Object = ReadValue(State)
             State.OriginalValue = Value
             State.CurrentValue = Value
             Settings.Properties.Add(State)
         Next
     End Sub
+    Friend Shared Sub ValidateScalar(Value As Object)
+        If Value Is Nothing OrElse TypeOf Value Is String OrElse Convert.IsDBNull(Value) Then Return
+        Dim ValueType As Type = Value.GetType()
+        If ValueType.IsEnum OrElse ValueType.IsPrimitive OrElse TypeOf Value Is Decimal OrElse TypeOf Value Is DateTime OrElse TypeOf Value Is DateTimeOffset OrElse TypeOf Value Is TimeSpan OrElse TypeOf Value Is Guid OrElse ValueType.FullName = "System.DateOnly" OrElse ValueType.FullName = "System.TimeOnly" Then Return
+        Throw New NotSupportedException($"Type '{ValueType.FullName}' is not a supported scalar snapshot. Track a scalar identifier or serialized representation instead.")
+    End Sub
+
     Private Shared Function ReadValue(State As TrackedPropertyState) As Object
         Try
+            If State.Collection IsNot Nothing Then Return State.Collection.Capture()
             Dim Value As Object = State.Descriptor.GetValue(State.TargetControl)
-            If Value Is Nothing OrElse TypeOf Value Is String OrElse Convert.IsDBNull(Value) Then Return Value
-            Dim ValueType As Type = Value.GetType()
-            If ValueType.IsEnum OrElse ValueType.IsPrimitive OrElse TypeOf Value Is Decimal OrElse TypeOf Value Is DateTime OrElse TypeOf Value Is DateTimeOffset OrElse TypeOf Value Is TimeSpan OrElse TypeOf Value Is Guid OrElse ValueType.FullName = "System.DateOnly" OrElse ValueType.FullName = "System.TimeOnly" Then Return Value
-            Throw New NotSupportedException($"Type '{ValueType.FullName}' is not a supported scalar snapshot. Track a scalar identifier or serialized representation instead.")
+            ValidateScalar(Value)
+            Return Value
         Catch Exception As Exception
-            Throw New InvalidOperationException($"Cannot read tracked property '{State.Descriptor.Name}' on control '{State.TargetControl.Name}'.", Exception)
+            Throw New InvalidOperationException($"Cannot read tracked property '{State.Name}' on control '{State.TargetControl.Name}'.", Exception)
         End Try
     End Function
     Private Function CaptureValues() As Dictionary(Of TrackedPropertyState, Object)
@@ -417,6 +460,9 @@ Public Class ChangeTracker
             Subscription.Dispose()
         Next
         Settings.Subscriptions.Clear()
+        For Each Registration In Settings.Collections.Values
+            Registration.Detach()
+        Next
         Settings.Properties.Clear()
     End Sub
     Private Sub ClearRuntimeState()
