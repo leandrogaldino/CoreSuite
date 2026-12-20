@@ -191,7 +191,34 @@ Public NotInheritable Class FirebaseFirestore
             Url = GetDocumentsBaseUrl() & "/" & FirebasePathHelper.EncodeFirestorePath(NormalizedCollectionPath & "/" & NormalizedDocumentId)
             Method = New HttpMethod("PATCH")
         End If
+        Return Await WriteDocumentAsync(Method, Url, FirestoreValueConverter.SerializeDocument(Fields), CancellationToken).ConfigureAwait(False)
+    End Function
+    ''' <summary>
+    ''' Updates only the supplied top-level fields of an existing document.
+    ''' </summary>
+    ''' <param name="CollectionPath">The relative collection path.</param>
+    ''' <param name="DocumentId">The identifier of the existing document.</param>
+    ''' <param name="Fields">A nonempty set of literal field names and values. Dots are part of the name.
+    ''' A map replaces the entire field. Nothing stores a null value.</param>
+    ''' <param name="CancellationToken">A token that can cancel the operation.</param>
+    ''' <returns>The identifier returned by Firestore.</returns>
+    Public Async Function UpdateDocumentAsync(CollectionPath As String, DocumentId As String, Fields As IDictionary(Of String, Object), Optional CancellationToken As CancellationToken = Nothing) As Task(Of String)
+        Dim DocumentPath As String = BuildDocumentPath(CollectionPath, DocumentId)
         Dim Payload As JObject = FirestoreValueConverter.SerializeDocument(Fields)
+        Dim DocumentFields As JObject = DirectCast(Payload("fields"), JObject)
+        If Not DocumentFields.HasValues Then Throw New ArgumentException("At least one field is required for an update.", NameOf(Fields))
+
+        Dim Url As String = GetDocumentsBaseUrl() & "/" & FirebasePathHelper.EncodeFirestorePath(DocumentPath) & "?currentDocument.exists=true"
+        For Each Field As JProperty In DocumentFields.Properties()
+            Dim FieldPath As String = Field.Name
+            If Not System.Text.RegularExpressions.Regex.IsMatch(FieldPath, "\A[A-Za-z_][A-Za-z0-9_]*\z") Then
+                FieldPath = "`" & FieldPath.Replace("\", "\\").Replace("`", "\`") & "`"
+            End If
+            Url &= "&updateMask.fieldPaths=" & Uri.EscapeDataString(FieldPath)
+        Next Field
+        Return Await WriteDocumentAsync(New HttpMethod("PATCH"), Url, Payload, CancellationToken).ConfigureAwait(False)
+    End Function
+    Private Async Function WriteDocumentAsync(Method As HttpMethod, Url As String, Payload As JObject, CancellationToken As CancellationToken) As Task(Of String)
         Using OperationSource As CancellationTokenSource = _Client.CreateOperationCancellationSource(False, CancellationToken)
             Try
                 Await _Client.Auth.EnsureValidTokenAsync(OperationSource.Token).ConfigureAwait(False)
