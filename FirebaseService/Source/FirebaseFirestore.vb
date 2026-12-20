@@ -194,6 +194,14 @@ Public NotInheritable Class FirebaseFirestore
         Return Await WriteDocumentAsync(Method, Url, FirestoreValueConverter.SerializeDocument(Fields), CancellationToken).ConfigureAwait(False)
     End Function
     ''' <summary>
+    ''' Creates a document with an explicit ID. Firestore rejects an existing ID atomically.
+    ''' </summary>
+    Public Function CreateDocumentAsync(CollectionPath As String, DocumentId As String, Fields As IDictionary(Of String, Object), Optional CancellationToken As CancellationToken = Nothing) As Task(Of String)
+        Dim DocumentPath As String = BuildDocumentPath(CollectionPath, DocumentId)
+        Dim Url As String = GetDocumentsBaseUrl() & "/" & FirebasePathHelper.EncodeFirestorePath(DocumentPath) & "?currentDocument.exists=false"
+        Return WriteDocumentAsync(New HttpMethod("PATCH"), Url, FirestoreValueConverter.SerializeDocument(Fields), CancellationToken)
+    End Function
+    ''' <summary>
     ''' Updates only the supplied top-level fields of an existing document.
     ''' </summary>
     ''' <param name="CollectionPath">The relative collection path.</param>
