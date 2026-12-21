@@ -17,6 +17,8 @@ Friend NotInheritable Class TextBoxActionPopup
     Private _BorderColor As Color = SystemColors.ControlDark
     Private _ShowBorder As Boolean
     Private _HasActions As Boolean
+    Friend Property BackgroundSource As Control
+    Friend Property IconSize As Integer
     Friend Event ActionClick As EventHandler(Of TextBoxActionPopupEventArgs)
     ''' <summary>
     ''' Initializes a new instance of the <see cref="TextBoxActionPopup"/> class.
@@ -134,6 +136,8 @@ Friend NotInheritable Class TextBoxActionPopup
     End Sub
     Private Function CreateButton(Action As TextBoxAction, ButtonSize As Integer, ButtonBackColor As Color, ButtonHoverBackColor As Color, ButtonPressedBackColor As Color) As TextBoxActionButton
         Dim Button As New TextBoxActionButton(Action) With {.Size = New Size(ButtonSize, ButtonSize), .Margin = System.Windows.Forms.Padding.Empty, .Anchor = AnchorStyles.None, .Enabled = Action.Enabled, .Image = Action.Image, .TooltipText = Action.ToolTipText, .BackColor = ButtonBackColor}
+        Button.BackgroundSource = BackgroundSource
+        Button.IconSize = Math.Min(IconSize, ButtonSize)
         Button.FlatAppearance.BorderSize = 0
         Button.FlatAppearance.MouseOverBackColor = ButtonHoverBackColor
         Button.FlatAppearance.MouseDownBackColor = ButtonPressedBackColor

@@ -59,11 +59,6 @@ Partial Public Class TextBoxActionPanel
         If Disposing Then
             DetachTargetControl()
             RemoveHandler _Actions.Changed, AddressOf Actions_Changed
-            If _Popup IsNot Nothing Then
-                RemoveHandler _Popup.ActionClick, AddressOf Popup_ActionClick
-                _Popup.Dispose()
-                _Popup = Nothing
-            End If
         End If
         MyBase.Dispose(Disposing)
     End Sub

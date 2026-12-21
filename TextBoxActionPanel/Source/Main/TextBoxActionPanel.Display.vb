@@ -75,17 +75,28 @@ Partial Public Class TextBoxActionPanel
         _Popup = New TextBoxActionPopup()
         AddHandler _Popup.ActionClick, AddressOf Popup_ActionClick
     End Sub
-    Private Sub RebuildPopup()
+    Private _LayoutDpi As Integer = 96
+
+    Private Sub RebuildPopup(Optional UseBaseSize As Boolean = False)
         EnsurePopup()
-        _Popup.Rebuild(_Actions, _ButtonSize, _ButtonSpacing, _PanelPadding, _TransparentBackground, _ShowBorder, _PanelBackColor, _BorderColor, _ButtonBackColor, _ButtonHoverBackColor, _ButtonPressedBackColor)
+        _LayoutDpi = If(_ScaleWithDpi AndAlso Not UseBaseSize, _TargetControl.DeviceDpi, 96)
+        _Popup.AutoScaleMode = If(_ScaleWithDpi, AutoScaleMode.None, AutoScaleMode.Dpi)
+        _Popup.IconSize = Pixels(_IconSize)
+        _Popup.BackgroundSource = If(_ButtonBackColor.A = 0, _TargetControl.Parent, Nothing)
+        _Popup.Rebuild(_Actions, Pixels(_ButtonSize), Pixels(_ButtonSpacing), Pixels(_PanelPadding), _TransparentBackground, _ShowBorder, _PanelBackColor, _BorderColor, _ButtonBackColor, _ButtonHoverBackColor, _ButtonPressedBackColor)
     End Sub
+    Private Function Pixels(Value As Integer) As Integer
+        If Value = 0 Then Return 0
+        Return Math.Max(1, CInt(Math.Round(Value * _LayoutDpi / 96.0, MidpointRounding.AwayFromZero)))
+    End Function
     Private Sub RepositionPanel()
         If _Popup Is Nothing OrElse _Popup.IsDisposed OrElse Not _Popup.HasActions OrElse _TargetControl Is Nothing OrElse _TargetControl.IsDisposed OrElse Not _TargetControl.IsHandleCreated Then Return
         Dim TargetBounds As Rectangle = GetTargetScreenBounds()
         Dim WorkingArea As Rectangle = Screen.FromRectangle(TargetBounds).WorkingArea
         Dim PreferredX As Integer = TargetBounds.Right - _Popup.Width
-        Dim AboveY As Integer = TargetBounds.Top - _Popup.Height - _PanelOffset
-        Dim BelowY As Integer = TargetBounds.Bottom + _PanelOffset
+        Dim Offset = Pixels(_PanelOffset)
+        Dim AboveY As Integer = TargetBounds.Top - _Popup.Height - Offset
+        Dim BelowY As Integer = TargetBounds.Bottom + Offset
         Dim PreferredY As Integer
         Select Case _Placement
             Case TextBoxActionPanelPlacement.Above
@@ -94,13 +105,72 @@ Partial Public Class TextBoxActionPanel
                 PreferredY = BelowY
             Case Else
                 PreferredY = If(AboveY >= WorkingArea.Top, AboveY, BelowY)
+                If _AvoidOverlap AndAlso _TargetControl.Parent IsNot Nothing Then
+                    Dim Container = _TargetControl.Parent
+                    Dim Area = Rectangle.Intersect(WorkingArea, Container.RectangleToScreen(Container.ClientRectangle))
+                    Dim Obstacles As New List(Of Rectangle)
+                    For Each Sibling As Control In Container.Controls
+                        If Sibling Is _TargetControl OrElse Not Sibling.Visible Then Continue For
+                        Dim Bounds = Sibling.Bounds
+                        ' Fixed-width labels often occupy the entire row but only draw text at the left.
+                        Dim Caption = TryCast(Sibling, Label)
+                        If Caption IsNot Nothing AndAlso Not Caption.AutoSize AndAlso Caption.Image Is Nothing AndAlso
+                           Caption.RightToLeft <> RightToLeft.Yes AndAlso Caption.TextAlign = ContentAlignment.TopLeft Then
+                            Bounds.Width = Math.Min(Bounds.Width, Caption.GetPreferredSize(Size.Empty).Width)
+                        End If
+                        Obstacles.Add(Container.RectangleToScreen(Bounds))
+                    Next
+                    Dim Position = FindFreePosition(TargetBounds, _Popup.Size, Area, Obstacles, Offset)
+                    ' Fixed layouts may keep their original row spacing on a high-DPI monitor.
+                    If Not Position.HasValue AndAlso _LayoutDpi > 96 Then
+                        RebuildPopup(UseBaseSize:=True)
+                        Offset = _PanelOffset
+                        PreferredX = TargetBounds.Right - _Popup.Width
+                        AboveY = TargetBounds.Top - _Popup.Height - Offset
+                        PreferredY = If(AboveY >= WorkingArea.Top, AboveY, TargetBounds.Bottom + Offset)
+                        Position = FindFreePosition(TargetBounds, _Popup.Size, Area, Obstacles, Offset)
+                    End If
+                    If Position.HasValue Then
+                        PreferredX = Position.Value.X
+                        PreferredY = Position.Value.Y
+                    End If
+                End If
         End Select
         Dim MaximumX As Integer = Math.Max(WorkingArea.Left, WorkingArea.Right - _Popup.Width)
         Dim MaximumY As Integer = Math.Max(WorkingArea.Top, WorkingArea.Bottom - _Popup.Height)
         Dim X As Integer = Math.Max(WorkingArea.Left, Math.Min(PreferredX, MaximumX))
         Dim Y As Integer = Math.Max(WorkingArea.Top, Math.Min(PreferredY, MaximumY))
         _Popup.Location = New Point(X, Y)
+        If _Popup.BackgroundSource IsNot Nothing Then _Popup.Invalidate(True)
     End Sub
+
+    Private Shared Function FindFreePosition(Target As Rectangle, Panel As Size, Area As Rectangle,
+                                             Obstacles As List(Of Rectangle), Gap As Integer) As Point?
+        If Area.Width < Panel.Width OrElse Area.Height < Panel.Height Then Return Nothing
+        Dim PreferredX = Target.Right - Panel.Width
+        Dim Best As Point? = Nothing
+        Dim BestDistance = Integer.MaxValue
+        For Each Y In {Target.Top - Panel.Height - Gap, Target.Bottom + Gap}
+            If Y < Area.Top OrElse Y + Panel.Height > Area.Bottom Then Continue For
+            Dim Candidates As New List(Of Integer) From {Math.Max(Area.Left, Math.Min(PreferredX, Area.Right - Panel.Width))}
+            For Each Obstacle In Obstacles
+                If Obstacle.Bottom <= Y OrElse Obstacle.Top >= Y + Panel.Height Then Continue For
+                Candidates.Add(Obstacle.Left - Gap - Panel.Width)
+                Candidates.Add(Obstacle.Right + Gap)
+            Next
+            For Each X In Candidates
+                Dim Bounds As New Rectangle(X, Y, Panel.Width, Panel.Height)
+                If Not Area.Contains(Bounds) OrElse Obstacles.Exists(Function(Item) Item.IntersectsWith(Bounds)) Then Continue For
+                Dim Distance = Math.Abs(X - PreferredX)
+                If Distance = 0 Then Return Bounds.Location
+                If Distance < BestDistance Then
+                    BestDistance = Distance
+                    Best = Bounds.Location
+                End If
+            Next
+        Next
+        Return Best
+    End Function
     Private Function GetTargetScreenBounds() As Rectangle
         If _TargetControl.Parent IsNot Nothing Then Return _TargetControl.Parent.RectangleToScreen(_TargetControl.Bounds)
         Return _TargetControl.RectangleToScreen(_TargetControl.ClientRectangle)

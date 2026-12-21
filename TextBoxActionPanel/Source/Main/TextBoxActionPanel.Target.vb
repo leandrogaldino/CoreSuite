@@ -12,6 +12,7 @@ Partial Public Class TextBoxActionPanel
     Private Sub AttachTargetControl()
         If _TargetControl Is Nothing Then Return
         AddHandler _TargetControl.Enter, AddressOf TargetControl_Enter
+        AddHandler _TargetControl.DpiChangedAfterParent, AddressOf TargetControl_DpiChanged
         AddHandler _TargetControl.Leave, AddressOf TargetControl_Leave
         AddHandler _TargetControl.ParentChanged, AddressOf TargetControl_ParentChanged
         AddHandler _TargetControl.LocationChanged, AddressOf TargetControl_BoundsChanged
@@ -23,9 +24,15 @@ Partial Public Class TextBoxActionPanel
     End Sub
     Private Sub DetachTargetControl()
         HidePanel()
+        If _Popup IsNot Nothing Then
+            RemoveHandler _Popup.ActionClick, AddressOf Popup_ActionClick
+            _Popup.Dispose()
+            _Popup = Nothing
+        End If
         ClearParentHierarchyObservation()
         If _TargetControl Is Nothing Then Return
         RemoveHandler _TargetControl.Enter, AddressOf TargetControl_Enter
+        RemoveHandler _TargetControl.DpiChangedAfterParent, AddressOf TargetControl_DpiChanged
         RemoveHandler _TargetControl.Leave, AddressOf TargetControl_Leave
         RemoveHandler _TargetControl.ParentChanged, AddressOf TargetControl_ParentChanged
         RemoveHandler _TargetControl.LocationChanged, AddressOf TargetControl_BoundsChanged
@@ -83,7 +90,10 @@ Partial Public Class TextBoxActionPanel
     End Sub
     Private Sub TargetControl_ParentChanged(Sender As Object, E As EventArgs)
         ObserveParentHierarchy()
-        RepositionPanel()
+        If _Popup IsNot Nothing AndAlso _Popup.Visible Then RefreshPanel()
+    End Sub
+    Private Sub TargetControl_DpiChanged(Sender As Object, E As EventArgs)
+        If _ScaleWithDpi Then RefreshPanel()
     End Sub
     Private Sub TargetControl_BoundsChanged(Sender As Object, E As EventArgs)
         RepositionPanel()

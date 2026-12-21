@@ -4,6 +4,50 @@ Imports System.ComponentModel.Design
 Imports System.Windows.Forms
 Imports System.Drawing
 Partial Public Class TextBoxActionPanel
+    Private _ScaleWithDpi As Boolean
+    Private _AvoidOverlap As Boolean
+    Private _IconSize As Integer
+
+    ''' <summary>Scale layout dimensions from 96 DPI to the target control's DPI.</summary>
+    <Category(CategoryName), DefaultValue(False)>
+    Public Property ScaleWithDpi As Boolean
+        Get
+            Return _ScaleWithDpi
+        End Get
+        Set(Value As Boolean)
+            If _ScaleWithDpi = Value Then Return
+            _ScaleWithDpi = Value
+            RefreshPanel()
+        End Set
+    End Property
+
+    ''' <summary>In Auto placement, look for a free area next to the target before covering sibling controls.</summary>
+    <Category(CategoryName), DefaultValue(False)>
+    Public Property AvoidOverlap As Boolean
+        Get
+            Return _AvoidOverlap
+        End Get
+        Set(Value As Boolean)
+            If _AvoidOverlap = Value Then Return
+            _AvoidOverlap = Value
+            RepositionPanel()
+        End Set
+    End Property
+
+    ''' <summary>Maximum side of the centered image, or zero to keep its original size.</summary>
+    <Category(CategoryName), DefaultValue(0)>
+    Public Property IconSize As Integer
+        Get
+            Return _IconSize
+        End Get
+        Set(Value As Integer)
+            ValidateRange(NameOf(Value), Value, 0, 64)
+            If _IconSize = Value Then Return
+            _IconSize = Value
+            RefreshPanel()
+        End Set
+    End Property
+
     ''' <summary>
     ''' Gets or sets the existing text box enhanced by this component.
     ''' </summary>
