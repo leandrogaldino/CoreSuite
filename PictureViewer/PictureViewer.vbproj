@@ -66,6 +66,8 @@
     <Import Include="System.Threading.Tasks" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Source\PicturePathEventArgs.vb" />
+    <Compile Include="Source\PicturesAddingEventArgs.vb" />
     <Compile Include="Source\PictureViewerLocalizationOptions.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">

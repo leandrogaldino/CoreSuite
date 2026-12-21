@@ -42,4 +42,8 @@ Public NotInheritable Class PictureViewerLocalizationOptions
     Public Property PngImageLabel As String = "PNG image"
 
     Public Property BitmapImageLabel As String = "Bitmap image"
+
+    Public Property UnavailableText As String = "Image unavailable"
+
+    Public Property ZoomTitle As String = "Image preview"
 End Class

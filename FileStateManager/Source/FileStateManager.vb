@@ -43,7 +43,6 @@ Public Class FileStateManager
     ''' </summary>
     ''' <param name="TargetDirectory">The directory where the current file will be stored when changes are applied.</param>
     Public Sub New(TargetDirectory As String)
-        TempDirectory = TempDirectory
         _TargetDirectory = TargetDirectory
     End Sub
     ''' <summary>
@@ -102,8 +101,8 @@ Public Class FileStateManager
     ''' <returns>A new <see cref="FileStateManager"/> instance with the same state.</returns>
     Public Function Clone() As FileStateManager
         Dim Fsm As New FileStateManager(Me._TargetDirectory)
-        Fsm.SetCurrentFile(Me._CurrentFile, False)
-        Fsm.SetCurrentFile(Me._OriginalFile, True)
+        Fsm.SetCurrentFile(_OriginalFile, True)
+        Fsm.SetCurrentFile(_CurrentFile)
         Return Fsm
     End Function
 End Class

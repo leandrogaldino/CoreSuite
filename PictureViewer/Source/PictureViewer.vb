@@ -29,6 +29,17 @@ Public Class PictureViewer
     ''' </summary>
     <Category("PictureViewer")>
     Public Event SelectedPictureChanged(Path As String)
+
+    ''' <summary>Raised before the toolbar adds a batch. The host may replace Paths or cancel.</summary>
+    <Category("PictureViewer")>
+    Public Event PicturesAdding As EventHandler(Of PicturesAddingEventArgs)
+    ''' <summary>Raised before the toolbar removes the selected image.</summary>
+    <Category("PictureViewer")>
+    Public Event PictureRemoving As EventHandler(Of PicturePathEventArgs)
+    ''' <summary>Raised before the toolbar writes a copy to the selected destination.</summary>
+    <Category("PictureViewer")>
+    Public Event PictureSaving As EventHandler(Of PicturePathEventArgs)
+
     Friend WithEvents TlpControls As TableLayoutPanel
     Friend WithEvents PbxPicture As PictureBox
     Friend WithEvents LblCounter As Label
@@ -43,6 +54,48 @@ Public Class PictureViewer
     Private _SelectedIndex As Integer = -1
     Private _MaximumPictures As Integer?
     Private _ShowCounterBar As Boolean
+    Private _ShowControlBar As Boolean = True
+    Private _ReadOnly As Boolean
+    Private _AllowZoom As Boolean
+    Private _ShowUnavailablePictures As Boolean
+
+    ''' <summary>Blocks toolbar edits without preventing programmatic loading, navigation or export.</summary>
+    <Category("PictureViewer"), DefaultValue(False)>
+    Public Property [ReadOnly] As Boolean
+        Get
+            Return _ReadOnly
+        End Get
+        Set(value As Boolean)
+            If _ReadOnly = value Then Return
+            _ReadOnly = value
+            RefreshControls()
+        End Set
+    End Property
+
+    ''' <summary>Opens a resizable preview on double-click.</summary>
+    <Category("PictureViewer"), DefaultValue(False)>
+    Public Property AllowZoom As Boolean
+        Get
+            Return _AllowZoom
+        End Get
+        Set(value As Boolean)
+            _AllowZoom = value
+            RefreshControls()
+        End Set
+    End Property
+
+    ''' <summary>Retains unavailable paths and displays a placeholder in their original position.</summary>
+    <Category("PictureViewer"), DefaultValue(False)>
+    Public Property ShowUnavailablePictures As Boolean
+        Get
+            Return _ShowUnavailablePictures
+        End Get
+        Set(value As Boolean)
+            _ShowUnavailablePictures = value
+            PbxPicture.Invalidate()
+        End Set
+    End Property
+
     Private ReadOnly _Pictures As New List(Of String)
     ''' <summary>
     ''' Gets or sets the maximum number of images that can be added to the viewer.
@@ -207,9 +260,10 @@ Public Class PictureViewer
     <DefaultValue(True)>
     Public Property ShowControlBar As Boolean
         Get
-            Return TlpControls.Visible
+            Return _ShowControlBar
         End Get
         Set(value As Boolean)
+            _ShowControlBar = value
             TlpControls.Visible = value
         End Set
     End Property
@@ -356,13 +410,19 @@ Public Class PictureViewer
     Private Sub ShowSelectedPicture()
         DisposeDisplayedImage()
         If String.IsNullOrWhiteSpace(_SelectedPicture) Then Return
-        If Not File.Exists(_SelectedPicture) Then Throw New FileNotFoundException("The selected image file could not be found.", _SelectedPicture)
+        PbxPicture.Invalidate()
         Try
+            If Not File.Exists(_SelectedPicture) Then Throw New FileNotFoundException("The selected image file could not be found.", _SelectedPicture)
             Using Stream As New FileStream(_SelectedPicture, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)
                 Using SourceImage As Image = Image.FromStream(Stream)
                     PbxPicture.Image = New Bitmap(SourceImage)
                 End Using
             End Using
+        Catch Ex As Exception When ShowUnavailablePictures AndAlso
+            (TypeOf Ex Is IOException OrElse TypeOf Ex Is UnauthorizedAccessException OrElse
+             TypeOf Ex Is ArgumentException OrElse TypeOf Ex Is ExternalException OrElse TypeOf Ex Is OutOfMemoryException)
+            ' Keep the selection so navigation and removal still work.
+            PbxPicture.Invalidate()
         Catch Ex As Exception When TypeOf Ex Is ArgumentException OrElse TypeOf Ex Is ExternalException
             Throw New InvalidDataException($"The file '{_SelectedPicture}' does not contain a valid supported image.", Ex)
         End Try
@@ -391,7 +451,7 @@ Public Class PictureViewer
     ''' <param name="Path">The path of the image file to add.</param>
     ''' <returns><see langword="True"/> if the image was added; otherwise, <see langword="False"/>.</returns>
     Public Function AddPicture(Path As String) As Boolean
-        If String.IsNullOrWhiteSpace(Path) OrElse Not File.Exists(Path) Then Return False
+        If String.IsNullOrWhiteSpace(Path) OrElse (Not ShowUnavailablePictures AndAlso Not File.Exists(Path)) Then Return False
         If FindPictureIndex(Path) >= 0 OrElse Not CanAddPicture() Then Return False
         _Pictures.Add(Path)
         RaiseEvent PictureAdded(Path)
@@ -409,7 +469,7 @@ Public Class PictureViewer
         Dim AddedPictures As New List(Of String)
         For Each Path As String In Paths
             If Not CanAddPicture() Then Exit For
-            If String.IsNullOrWhiteSpace(Path) OrElse Not File.Exists(Path) OrElse FindPictureIndex(Path) >= 0 Then Continue For
+            If String.IsNullOrWhiteSpace(Path) OrElse (Not ShowUnavailablePictures AndAlso Not File.Exists(Path)) OrElse FindPictureIndex(Path) >= 0 Then Continue For
             _Pictures.Add(Path)
             AddedPictures.Add(Path)
             RaiseEvent PictureAdded(Path)
@@ -522,17 +582,60 @@ Public Class PictureViewer
     ''' Handles the Include button click.
     ''' </summary>
     Private Sub BtnInclude_Click(sender As Object, e As EventArgs) Handles BtnInclude.Click
+        If _ReadOnly OrElse Not CanAddPicture() Then Return
         Using Dialog As New OpenFileDialog With {.Filter = $"{Localization.ImageFilesLabel}|*.jpg;*.jpeg;*.png;*.bmp|{Localization.AllFilesLabel}|*.*", .Title = PictureViewer.Localization.OpenDialogTitle, .Multiselect = True}
             If Dialog.ShowDialog() <> DialogResult.OK Then Return
             Dim PreviousCursor As Cursor = Cursor
             Try
                 Cursor = Cursors.WaitCursor
-                AddPictures(Dialog.FileNames)
+                AddFromDialog(Dialog.FileNames)
+            Catch Ex As Exception
+                MessageBox.Show(Me, Ex.Message, Localization.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error)
             Finally
                 Cursor = PreviousCursor
             End Try
         End Using
     End Sub
+
+    Private Sub AddFromDialog(Paths As String())
+        If _ReadOnly OrElse Not CanAddPicture() Then Return
+        Dim Request As New PicturesAddingEventArgs(Paths)
+        RaiseEvent PicturesAdding(Me, Request)
+        If Request.Cancel OrElse _ReadOnly OrElse Request.Paths Is Nothing Then Return
+        AddPictures(Request.Paths)
+    End Sub
+
+    Private Sub SaveFromDialog(Destination As String)
+        If PbxPicture.Image Is Nothing Then Return
+        Dim Request As New PicturePathEventArgs(Destination)
+        RaiseEvent PictureSaving(Me, Request)
+        If Not Request.Cancel Then SaveSelectedPicture(Destination)
+    End Sub
+
+    Private Sub PaintUnavailable(sender As Object, e As PaintEventArgs) Handles PbxPicture.Paint
+        If Not ShowUnavailablePictures OrElse _SelectedIndex < 0 OrElse PbxPicture.Image IsNot Nothing Then Return
+        TextRenderer.DrawText(e.Graphics, Localization.UnavailableText, Font, PbxPicture.ClientRectangle, ForeColor,
+                              TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or TextFormatFlags.WordBreak)
+    End Sub
+
+    Private Sub ZoomSelectedPicture(sender As Object, e As MouseEventArgs) Handles PbxPicture.MouseDoubleClick
+        If Not AllowZoom OrElse e.Button <> MouseButtons.Left OrElse PbxPicture.Image Is Nothing Then Return
+        ShowZoom(FindForm(), PbxPicture.Image)
+    End Sub
+
+    ''' <summary>Shows a modal preview. The caller retains ownership of the image.</summary>
+    Public Shared Sub ShowZoom(Owner As IWin32Window, Picture As Image)
+        If Picture Is Nothing Then Throw New ArgumentNullException(NameOf(Picture))
+        Using Viewer As New Form With {.Text = Localization.ZoomTitle, .Size = New Size(800, 600),
+                                       .StartPosition = FormStartPosition.CenterParent, .KeyPreview = True}
+            Viewer.Controls.Add(New PictureBox With {.Image = Picture, .Dock = DockStyle.Fill, .SizeMode = PictureBoxSizeMode.Zoom})
+            AddHandler Viewer.KeyDown, Sub(Sender, Args)
+                                           If Args.KeyCode = Keys.Escape Then Viewer.Close()
+                                       End Sub
+            Viewer.ShowDialog(Owner)
+        End Using
+    End Sub
+
     ''' <summary>
     ''' Handles the Save button click.
     ''' </summary>
@@ -541,7 +644,7 @@ Public Class PictureViewer
         Using Dialog As New SaveFileDialog With {.Filter = $"{Localization.JpegImageLabel}|*.jpg|{Localization.PngImageLabel}|*.png|{Localization.BitmapImageLabel}|*.bmp", .Title = PictureViewer.Localization.SaveDialogTitle, .FileName = PictureViewer.Localization.DefaultFileName}
             If Dialog.ShowDialog() <> DialogResult.OK Then Return
             Try
-                SaveSelectedPicture(Dialog.FileName)
+                SaveFromDialog(Dialog.FileName)
             Catch Ex As Exception
                 MessageBox.Show(Ex.Message, PictureViewer.Localization.ErrorTitle, MessageBoxButtons.OK, MessageBoxIcon.Error)
             End Try
@@ -551,7 +654,10 @@ Public Class PictureViewer
     ''' Handles the Remove button click.
     ''' </summary>
     Private Sub BtnRemove_Click(sender As Object, e As EventArgs) Handles BtnRemove.Click
-        RemovePicture(_SelectedPicture)
+        If _ReadOnly OrElse _SelectedIndex < 0 Then Return
+        Dim Request As New PicturePathEventArgs(_SelectedPicture)
+        RaiseEvent PictureRemoving(Me, Request)
+        If Not Request.Cancel AndAlso Not _ReadOnly Then RemovePicture(Request.Path)
     End Sub
     ''' <summary>
     ''' Handles the Previous button click.
@@ -588,14 +694,16 @@ Public Class PictureViewer
         End If
         UpdateCounterText()
         LblCounter.Visible = _ShowCounterBar AndAlso (HasPictures OrElse IsDesignTime())
-        BtnSave.Enabled = HasPictures
-        BtnRemove.Enabled = HasPictures
+        BtnSave.Enabled = PbxPicture.Image IsNot Nothing
+        BtnRemove.Enabled = Not _ReadOnly AndAlso _SelectedIndex >= 0
+        PbxPicture.Cursor = If(AllowZoom AndAlso PbxPicture.Image IsNot Nothing, Cursors.Hand, Cursors.Default)
         BtnFirst.Enabled = HasPictures AndAlso _SelectedIndex > 0
         BtnPrevious.Enabled = HasPictures AndAlso _SelectedIndex > 0
         BtnNext.Enabled = HasPictures AndAlso _SelectedIndex >= 0 AndAlso _SelectedIndex < PictureCount - 1
         BtnLast.Enabled = HasPictures AndAlso _SelectedIndex >= 0 AndAlso _SelectedIndex < PictureCount - 1
-        BtnInclude.Enabled = CanAddPicture()
+        BtnInclude.Enabled = Not _ReadOnly AndAlso CanAddPicture()
         If Not HasPictures Then DisposeDisplayedImage()
+        PbxPicture.Invalidate()
     End Sub
     ''' <summary>
     ''' Determines whether the control is currently hosted in a design environment.
