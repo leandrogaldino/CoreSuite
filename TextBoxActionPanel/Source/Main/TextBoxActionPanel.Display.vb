@@ -149,6 +149,7 @@ Partial Public Class TextBoxActionPanel
         If Area.Width < Panel.Width OrElse Area.Height < Panel.Height Then Return Nothing
         Dim PreferredX = Target.Right - Panel.Width
         Dim Best As Point? = Nothing
+        Dim BestOverlap = -1
         Dim BestDistance = Integer.MaxValue
         For Each Y In {Target.Top - Panel.Height - Gap, Target.Bottom + Gap}
             If Y < Area.Top OrElse Y + Panel.Height > Area.Bottom Then Continue For
@@ -161,9 +162,13 @@ Partial Public Class TextBoxActionPanel
             For Each X In Candidates
                 Dim Bounds As New Rectangle(X, Y, Panel.Width, Panel.Height)
                 If Not Area.Contains(Bounds) OrElse Obstacles.Exists(Function(Item) Item.IntersectsWith(Bounds)) Then Continue For
-                Dim Distance = Math.Abs(X - PreferredX)
+                ' Keep the panel over its own field before considering alignment with the right edge.
+                Dim Overlap = Math.Max(0, Math.Min(Target.Right, Bounds.Right) - Math.Max(Target.Left, Bounds.Left))
+                Dim Distance = If(Overlap = 0, Math.Max(Target.Left - Bounds.Right, Bounds.Left - Target.Right) + 1,
+                                  Math.Abs(X - PreferredX))
                 If Distance = 0 Then Return Bounds.Location
-                If Distance < BestDistance Then
+                If Overlap > BestOverlap OrElse (Overlap = BestOverlap AndAlso Distance < BestDistance) Then
+                    BestOverlap = Overlap
                     BestDistance = Distance
                     Best = Bounds.Location
                 End If
