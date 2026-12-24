@@ -653,7 +653,7 @@ Partial Public Class BusyOverlay
         End Set
     End Property
     ''' <summary>
-    ''' Gets or sets a value indicating whether keyboard focus moves to the overlay while it is visible.
+    ''' Gets or sets whether keyboard input to the target is blocked immediately and focus moves to the overlay when shown.
     ''' </summary>
     ''' <value><see langword="True"/> to prevent the previously focused control from receiving keyboard input; otherwise, <see langword="False"/>.</value>
     <Category(CategoryName)>
@@ -670,7 +670,7 @@ Partial Public Class BusyOverlay
         End Set
     End Property
     ''' <summary>
-    ''' Gets or sets how long a <c>RunAsync</c> operation may run before the overlay is displayed.
+    ''' Gets or sets the visual delay for <c>RunAsync</c>. Input blocking starts immediately, even for operations that finish before display.
     ''' </summary>
     ''' <value>A delay from 0 through 60000 milliseconds. The default is 150 milliseconds.</value>
     <Category(CategoryName)>

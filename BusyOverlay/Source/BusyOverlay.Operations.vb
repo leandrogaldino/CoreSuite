@@ -138,10 +138,10 @@ Partial Public Class BusyOverlay
         EnsureCanOperate()
         Dim LinkedSource As CancellationTokenSource =
         CancellationTokenSource.CreateLinkedTokenSource(CancellationToken)
-        RegisterAsyncOperation(LinkedSource, Cancellable)
         Dim Result As TResult = Nothing
         Dim CapturedException As Exception = Nothing
         Try
+            RegisterAsyncOperation(LinkedSource, Cancellable)
             LinkedSource.Token.ThrowIfCancellationRequested()
             Dim OperationTask As Task(Of TResult) = Operation(LinkedSource.Token)
             If OperationTask Is Nothing Then
@@ -180,6 +180,7 @@ Partial Public Class BusyOverlay
         Dim WasBusy As Boolean = IsBusy
         _ActiveOperationCount += 1
         If Cancellable Then _CancellationSources.Add(CancellationSource)
+        SynchronizeInputFilter()
         If Not WasBusy Then OnBusyStarted()
         RefreshOverlayAppearance()
     End Sub

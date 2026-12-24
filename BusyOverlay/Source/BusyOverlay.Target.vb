@@ -2,6 +2,54 @@
 Imports System.Runtime.InteropServices
 Imports System.Windows.Forms
 Partial Public Class BusyOverlay
+    Private _InputFilter As TargetInputFilter
+
+    ' Filter queued input without disabling controls or moving focus during the display delay.
+    Private NotInheritable Class TargetInputFilter
+        Implements IMessageFilter
+
+        Private ReadOnly _Owner As BusyOverlay
+
+        Public Sub New(Owner As BusyOverlay)
+            _Owner = Owner
+        End Sub
+
+        Private Function PreFilterMessage(ByRef m As Message) As Boolean Implements IMessageFilter.PreFilterMessage
+            Select Case m.Msg
+                Case &H100 To &H109, &H286 ' WM_KEYFIRST through WM_KEYLAST, WM_IME_CHAR
+                    If Not _Owner.BlockKeyboardInput Then Return False
+                Case &H200 To &H20E, &H7B ' WM_MOUSEFIRST through WM_MOUSEHWHEEL, WM_CONTEXTMENU
+                Case Else
+                    Return False
+            End Select
+
+            Dim Target = _Owner.TargetControl
+            If Target Is Nothing OrElse Target.IsDisposed OrElse Not _Owner.Enabled OrElse Not _Owner.IsBusy Then Return False
+            Dim Recipient = Control.FromChildHandle(m.HWnd)
+            If Recipient Is Nothing OrElse (Recipient IsNot Target AndAlso Not Target.Contains(Recipient)) Then Return False
+
+            ' On a form the overlay itself is a child. Keep its cancel button and custom controls usable.
+            Dim View = _Owner._View
+            Return View Is Nothing OrElse (Recipient IsNot View AndAlso Not View.Contains(Recipient))
+        End Function
+    End Class
+
+    Private Sub SynchronizeInputFilter()
+        If _Enabled AndAlso IsBusy AndAlso Not _IsDisposed AndAlso _TargetControl IsNot Nothing AndAlso Not _TargetControl.IsDisposed Then
+            If _InputFilter IsNot Nothing Then Return
+            _InputFilter = New TargetInputFilter(Me)
+            Application.AddMessageFilter(_InputFilter)
+        Else
+            RemoveInputFilter()
+        End If
+    End Sub
+
+    Private Sub RemoveInputFilter()
+        If _InputFilter Is Nothing Then Return
+        Application.RemoveMessageFilter(_InputFilter)
+        _InputFilter = Nothing
+    End Sub
+
     Private Sub SetTargetControl(Value As Control)
         If ReferenceEquals(_TargetControl, Value) Then Return
         If Value IsNot Nothing AndAlso Value.IsDisposed Then Throw New ObjectDisposedException(Value.Name, "A disposed control cannot be assigned as the busy overlay target.")
@@ -25,6 +73,7 @@ Partial Public Class BusyOverlay
         ObserveScrollableParent()
     End Sub
     Private Sub DetachTargetControl()
+        RemoveInputFilter()
         HideOverlayView()
         StopObservingScrollableParent()
         If _TargetControl Is Nothing Then Return
@@ -103,6 +152,7 @@ Partial Public Class BusyOverlay
         End If
     End Sub
     Private Sub SynchronizeOverlayVisibility()
+        SynchronizeInputFilter()
         If _IsDisposed OrElse IsInDesignMode Then Return
         If _Enabled AndAlso IsBusy AndAlso (_ManualBusy OrElse _OperationDisplayRequested) AndAlso CanDisplayOverlay() Then
             ShowOverlayView()
