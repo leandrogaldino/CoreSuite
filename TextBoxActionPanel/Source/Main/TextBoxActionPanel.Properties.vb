@@ -93,7 +93,7 @@ Partial Public Class TextBoxActionPanel
             If Not Value Then
                 HidePanel()
             ElseIf _ShowOnFocus AndAlso _TargetControl IsNot Nothing AndAlso _TargetControl.Focused Then
-                ShowPanel()
+                RequestAutomaticShow()
             End If
         End Set
     End Property
@@ -111,7 +111,28 @@ Partial Public Class TextBoxActionPanel
         Set(Value As Boolean)
             If _ShowOnFocus = Value Then Return
             _ShowOnFocus = Value
-            If Value AndAlso _TargetControl IsNot Nothing AndAlso _TargetControl.Focused Then ShowPanel()
+            If Not Value Then
+                _ShowTimer?.Stop()
+            ElseIf _TargetControl IsNot Nothing AndAlso _TargetControl.Focused Then
+                RequestAutomaticShow()
+            End If
+        End Set
+    End Property
+    ''' <summary>Delay in milliseconds before automatic display. Explicit ShowPanel calls are immediate.</summary>
+    <Category(CategoryName), DefaultValue(0)>
+    <Description("Delay in milliseconds before showing the panel on focus. Zero displays it immediately.")>
+    Public Property ShowDelay As Integer
+        Get
+            Return _ShowDelay
+        End Get
+        Set(Value As Integer)
+            ValidateRange(NameOf(Value), Value, 0, Integer.MaxValue)
+            If _ShowDelay = Value Then Return
+            _ShowDelay = Value
+            If _ShowTimer IsNot Nothing AndAlso _ShowTimer.Enabled Then
+                _ShowTimer.Stop()
+                RequestAutomaticShow()
+            End If
         End Set
     End Property
     ''' <summary>

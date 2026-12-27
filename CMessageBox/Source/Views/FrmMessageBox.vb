@@ -131,8 +131,8 @@ Public Class FrmMessageBox
                 OkButton.Select()
 
             Case CMessageBoxType.Question
-                Dim NoButton As Button = AddButton(CMessageBox.Localization.NoButtonText, DialogResult.No, 1, 1)
-                AddButton(CMessageBox.Localization.YesButtonText, DialogResult.Yes, 2, 0)
+                AddButton(CMessageBox.Localization.YesButtonText, DialogResult.Yes, 1, 0)
+                Dim NoButton As Button = AddButton(CMessageBox.Localization.NoButtonText, DialogResult.No, 2, 1)
                 AcceptButton = NoButton
                 NoButton.Select()
 

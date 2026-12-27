@@ -10,7 +10,7 @@ Imports System.Threading
 ''' <typeparam name="T">The type of value stored in the JSON file.</typeparam>
 ''' <remarks>
 ''' Operations performed through the same instance are serialized. A successful save replaces the primary file only after
-''' serialization has completed, while the previous valid primary file is retained as the backup.
+''' serialization has completed. When backups are enabled, the previous valid primary file is retained as the backup.
 ''' </remarks>
 Public NotInheritable Class JsonFileStore(Of T)
     Private Const FileBufferSize As Integer = 81920
@@ -69,7 +69,7 @@ Public NotInheritable Class JsonFileStore(Of T)
     ''' <value><see langword="True"/> to recover automatically; otherwise, <see langword="False"/>. The default is <see langword="True"/>.</value>
     Public Property AutoRecoverFromBackup As Boolean
         Get
-            Return _AutoRecoverFromBackup
+            Return _Options.EnableBackup AndAlso _AutoRecoverFromBackup
         End Get
         Set(value As Boolean)
             _AutoRecoverFromBackup = value
@@ -191,15 +191,17 @@ Public NotInheritable Class JsonFileStore(Of T)
     End Function
     Private Sub SaveCore(Value As T)
         EnsureParentDirectory(_FilePath)
-        EnsureParentDirectory(_BackupPath)
         Dim TemporaryPath As String = CreateTemporaryPath(_FilePath)
         Try
             SerializeToFile(TemporaryPath, Value)
-            If File.Exists(_FilePath) AndAlso IsValidStoredValue(_FilePath) Then
-                CopyFileAtomically(_FilePath, _BackupPath)
+            If _Options.EnableBackup Then
+                EnsureParentDirectory(_BackupPath)
+                If File.Exists(_FilePath) AndAlso IsValidStoredValue(_FilePath) Then
+                    CopyFileAtomically(_FilePath, _BackupPath)
+                ElseIf Not File.Exists(_BackupPath) Then
+                    CopyFileAtomically(TemporaryPath, _BackupPath)
+                End If
             End If
-            ' Finish backup preparation before committing the new primary file.
-            If Not File.Exists(_BackupPath) Then CopyFileAtomically(TemporaryPath, _BackupPath)
             PromoteTemporaryFile(TemporaryPath, _FilePath)
         Finally
             DeleteTemporaryFile(TemporaryPath)
@@ -207,15 +209,16 @@ Public NotInheritable Class JsonFileStore(Of T)
     End Sub
     Private Async Function SaveCoreAsync(Value As T, CancellationToken As CancellationToken) As Task
         EnsureParentDirectory(_FilePath)
-        EnsureParentDirectory(_BackupPath)
         Dim TemporaryPath As String = CreateTemporaryPath(_FilePath)
         Try
             Await SerializeToFileAsync(TemporaryPath, Value, CancellationToken).ConfigureAwait(False)
-            If File.Exists(_FilePath) AndAlso Await IsValidStoredValueAsync(_FilePath, CancellationToken).ConfigureAwait(False) Then
-                Await CopyFileAtomicallyAsync(_FilePath, _BackupPath, CancellationToken).ConfigureAwait(False)
-            End If
-            If Not File.Exists(_BackupPath) Then
-                Await CopyFileAtomicallyAsync(TemporaryPath, _BackupPath, CancellationToken).ConfigureAwait(False)
+            If _Options.EnableBackup Then
+                EnsureParentDirectory(_BackupPath)
+                If File.Exists(_FilePath) AndAlso Await IsValidStoredValueAsync(_FilePath, CancellationToken).ConfigureAwait(False) Then
+                    Await CopyFileAtomicallyAsync(_FilePath, _BackupPath, CancellationToken).ConfigureAwait(False)
+                ElseIf Not File.Exists(_BackupPath) Then
+                    Await CopyFileAtomicallyAsync(TemporaryPath, _BackupPath, CancellationToken).ConfigureAwait(False)
+                End If
             End If
             CancellationToken.ThrowIfCancellationRequested()
             PromoteTemporaryFile(TemporaryPath, _FilePath)
@@ -230,7 +233,7 @@ Public NotInheritable Class JsonFileStore(Of T)
         Catch ex As Exception When IsRecoverablePrimaryFailure(ex)
             PrimaryException = ex
         End Try
-        If Not _AutoRecoverFromBackup OrElse Not File.Exists(_BackupPath) Then Throw PrimaryException
+        If Not AutoRecoverFromBackup OrElse Not File.Exists(_BackupPath) Then Throw PrimaryException
         Try
             Dim RecoveredValue As T = DeserializeFromFile(_BackupPath)
             CopyFileAtomically(_BackupPath, _FilePath)
@@ -246,7 +249,7 @@ Public NotInheritable Class JsonFileStore(Of T)
         Catch ex As Exception When IsRecoverablePrimaryFailure(ex)
             PrimaryException = ex
         End Try
-        If Not _AutoRecoverFromBackup OrElse Not File.Exists(_BackupPath) Then Throw PrimaryException
+        If Not AutoRecoverFromBackup OrElse Not File.Exists(_BackupPath) Then Throw PrimaryException
         Try
             Dim RecoveredValue As T = Await DeserializeFromFileAsync(_BackupPath, CancellationToken).ConfigureAwait(False)
             Await CopyFileAtomicallyAsync(_BackupPath, _FilePath, CancellationToken).ConfigureAwait(False)

@@ -2,11 +2,33 @@
 Imports System.Windows.Forms
 
 Partial Public Class TextBoxActionPanel
+    Private Sub RequestAutomaticShow()
+        If _ShowDelay = 0 OrElse (_Popup IsNot Nothing AndAlso _Popup.Visible) Then
+            ShowPanel()
+            Return
+        End If
+        If Not CanShowPanel() Then Return
+        If _ShowTimer Is Nothing Then
+            _ShowTimer = New System.Windows.Forms.Timer()
+            AddHandler _ShowTimer.Tick, AddressOf ShowTimer_Tick
+        End If
+        ' Refreshing actions while typing must not restart the focus delay.
+        If _ShowTimer.Enabled Then Return
+        _ShowTimer.Interval = _ShowDelay
+        _ShowTimer.Start()
+    End Sub
+
+    Private Sub ShowTimer_Tick(Sender As Object, E As EventArgs)
+        _ShowTimer.Stop()
+        If _ShowOnFocus AndAlso _TargetControl IsNot Nothing AndAlso _TargetControl.Focused Then ShowPanel()
+    End Sub
+
     ''' <summary>
     ''' Displays the panel when the component, target, owner form, and at least one visible action are available.
     ''' </summary>
     ''' <remarks>The method does not move keyboard focus away from the target control.</remarks>
     Public Sub ShowPanel()
+        _ShowTimer?.Stop()
         If Not CanShowPanel() Then
             HidePanel()
             Return
@@ -28,6 +50,7 @@ Partial Public Class TextBoxActionPanel
     ''' Hides the floating action panel without changing the target control or configured actions.
     ''' </summary>
     Public Sub HidePanel()
+        _ShowTimer?.Stop()
         If _Popup Is Nothing OrElse Not _Popup.Visible Then Return
         _Popup.Hide()
         OnPanelHidden()
@@ -49,7 +72,7 @@ Partial Public Class TextBoxActionPanel
             End If
             RepositionPanel()
         ElseIf _ShowOnFocus AndAlso _TargetControl IsNot Nothing AndAlso _TargetControl.Focused Then
-            ShowPanel()
+            RequestAutomaticShow()
         End If
     End Sub
     ''' <summary>

@@ -83,9 +83,10 @@ Partial Public Class TextBoxActionPanel
         _ObservedAncestors.Clear()
     End Sub
     Private Sub TargetControl_Enter(Sender As Object, E As EventArgs)
-        If _ShowOnFocus Then ShowPanel()
+        If _ShowOnFocus Then RequestAutomaticShow()
     End Sub
     Private Sub TargetControl_Leave(Sender As Object, E As EventArgs)
+        _ShowTimer?.Stop()
         If _HideOnLeave Then HidePanel()
     End Sub
     Private Sub TargetControl_ParentChanged(Sender As Object, E As EventArgs)
@@ -102,7 +103,7 @@ Partial Public Class TextBoxActionPanel
         If _TargetControl Is Nothing OrElse Not _TargetControl.Visible OrElse Not _TargetControl.Enabled Then
             HidePanel()
         ElseIf _ShowOnFocus AndAlso _TargetControl.Focused Then
-            ShowPanel()
+            RequestAutomaticShow()
         End If
     End Sub
     Private Sub TargetControl_Disposed(Sender As Object, E As EventArgs)
@@ -135,7 +136,7 @@ Partial Public Class TextBoxActionPanel
     End Sub
     Private Sub RestorePanelAfterOwnerActivation()
         If Not _ShowOnFocus OrElse _TargetControl Is Nothing OrElse _TargetControl.IsDisposed OrElse Not _TargetControl.IsHandleCreated OrElse Not _TargetControl.Focused Then Return
-        ShowPanel()
+        RequestAutomaticShow()
     End Sub
     Private Sub OwnerForm_Deactivate(Sender As Object, E As EventArgs)
         HidePanel()
@@ -144,7 +145,7 @@ Partial Public Class TextBoxActionPanel
         HidePanel()
     End Sub
     Private Sub OwnerForm_Shown(Sender As Object, E As EventArgs)
-        If _ShowOnFocus AndAlso _TargetControl IsNot Nothing AndAlso _TargetControl.Focused Then ShowPanel()
+        If _ShowOnFocus AndAlso _TargetControl IsNot Nothing AndAlso _TargetControl.Focused Then RequestAutomaticShow()
     End Sub
     Private Sub Actions_Changed(Sender As Object, E As EventArgs)
         RefreshPanel()

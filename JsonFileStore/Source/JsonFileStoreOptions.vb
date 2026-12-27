@@ -18,6 +18,9 @@ Public NotInheritable Class JsonFileStoreOptions
     Private _Resolver As DefaultContractResolver
     Private ReadOnly _ResolvedTypes As New HashSet(Of Type)()
 
+    ''' <summary>Enables backup creation and recovery. When disabled, existing backups are left untouched.</summary>
+    Public Property EnableBackup As Boolean = True
+
     ''' <summary>Writes human-readable, indented JSON.</summary>
     Public Property WriteIndented As Boolean
 
@@ -68,6 +71,7 @@ Public NotInheritable Class JsonFileStoreOptions
 
     Friend Function CreateSnapshot() As JsonFileStoreOptions
         Return New JsonFileStoreOptions With {
+            .EnableBackup = EnableBackup,
             .WriteIndented = WriteIndented,
             .PropertyNameCaseInsensitive = PropertyNameCaseInsensitive,
             .UseCamelCasePropertyNames = UseCamelCasePropertyNames,

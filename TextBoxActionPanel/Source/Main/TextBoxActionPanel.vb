@@ -22,6 +22,8 @@ Partial Public Class TextBoxActionPanel
     Private _Popup As TextBoxActionPopup
     Private _Enabled As Boolean = True
     Private _ShowOnFocus As Boolean = True
+    Private _ShowDelay As Integer
+    Private _ShowTimer As System.Windows.Forms.Timer
     Private _HideOnLeave As Boolean = True
     Private _Placement As TextBoxActionPanelPlacement = TextBoxActionPanelPlacement.Auto
     Private _ButtonSize As Integer = 24
@@ -58,6 +60,11 @@ Partial Public Class TextBoxActionPanel
     Protected Overrides Sub Dispose(Disposing As Boolean)
         If Disposing Then
             DetachTargetControl()
+            If _ShowTimer IsNot Nothing Then
+                RemoveHandler _ShowTimer.Tick, AddressOf ShowTimer_Tick
+                _ShowTimer.Dispose()
+                _ShowTimer = Nothing
+            End If
             RemoveHandler _Actions.Changed, AddressOf Actions_Changed
         End If
         MyBase.Dispose(Disposing)
