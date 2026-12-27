@@ -1,22 +1,14 @@
 Imports System.ComponentModel
 Imports System.Windows.Forms
 
-''' <summary>
-''' Provides first, previous, next and last row navigation for a DataGridView.
-''' </summary>
-''' <remarks>
-''' Assign the grid and the desired ToolStrip items in the designer or in code.
-''' Attaching a grid sets MultiSelect=False and SelectionMode=FullRowSelect.
-''' All public members must be used on the WinForms UI thread.
-''' </remarks>
+''' <summary>Shared WinForms navigation commands for grids and lists. Use on the UI thread.</summary>
 <DesignerCategory("Component")>
-Public Partial Class DataGridViewNavigator
+Public MustInherit Partial Class RecordNavigator
     Inherits Component
 
     ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
-    Public Shared ReadOnly Property Localization As New DataGridViewNavigatorLocalizationOptions()
+    Public Shared ReadOnly Property Localization As New RecordNavigatorLocalizationOptions()
 
-    Private _DataGridView As DataGridView
     Private _FirstButton As ToolStripButton
     Private _PreviousButton As ToolStripButton
     Private _NextButton As ToolStripButton
@@ -25,20 +17,11 @@ Public Partial Class DataGridViewNavigator
     Private _IsNavigating As Boolean
     Private _IsDisposed As Boolean
 
-    ' Pending selection recovery following a row removal.
-    Private _PendingSelectionRestoreIndex As Integer = -1
-    Private _SelectionRestoreQueued As Boolean
-    Private _GridGeneration As Integer
-
-    Public Sub New()
-    End Sub
-
-    ''' <summary>Creates the component inside a design-time or runtime container.</summary>
-    Public Sub New(Container As IContainer)
-        Me.New()
-        If Container Is Nothing Then Throw New ArgumentNullException(NameOf(Container))
-        Container.Add(Me)
-    End Sub
+    Protected ReadOnly Property IsDisposed As Boolean
+        Get
+            Return _IsDisposed
+        End Get
+    End Property
 
     ''' <summary>Runs before navigation; set CancelEventArgs.Cancel to cancel.</summary>
     <Browsable(False)>
@@ -68,38 +51,6 @@ Public Partial Class DataGridViewNavigator
         End Get
     End Property
 
-    ''' <summary>The grid navigated by this component.</summary>
-    <Category("Navigation")>
-    <Description("DataGridView used for record navigation.")>
-    Public Property DataGridView As DataGridView
-        Get
-            Return _DataGridView
-        End Get
-        Set(value As DataGridView)
-            ThrowIfDisposed()
-            If ReferenceEquals(_DataGridView, value) Then Return
-            If value IsNot Nothing AndAlso (value.IsDisposed OrElse value.Disposing) Then
-                Throw New ObjectDisposedException(NameOf(value))
-            End If
-
-            DetachGrid(_DataGridView)
-            _GridGeneration += 1
-            _PendingSelectionRestoreIndex = -1
-            _SelectionRestoreQueued = False
-            _DataGridView = Nothing
-
-            If value IsNot Nothing Then
-                value.MultiSelect = False
-                value.SelectionMode = DataGridViewSelectionMode.FullRowSelect
-                _DataGridView = value
-                AttachGrid(value)
-            End If
-
-            RefreshButtons()
-        End Set
-    End Property
-
-
     ''' <summary>Optional ToolStripLabel that displays the current position.</summary>
     <Category("Navigation")>
     <Description("ToolStripLabel displaying the current position and total.")>
@@ -116,7 +67,7 @@ Public Partial Class DataGridViewNavigator
     End Property
 
     <Category("Navigation")>
-    <Description("ToolStripButton that navigates to the first row.")>
+    <Description("ToolStripButton that navigates to the first record.")>
     Public Property FirstButton As ToolStripButton
         Get
             Return _FirstButton
@@ -132,7 +83,7 @@ Public Partial Class DataGridViewNavigator
     End Property
 
     <Category("Navigation")>
-    <Description("ToolStripButton that navigates to the previous row.")>
+    <Description("ToolStripButton that navigates to the previous record.")>
     Public Property PreviousButton As ToolStripButton
         Get
             Return _PreviousButton
@@ -148,7 +99,7 @@ Public Partial Class DataGridViewNavigator
     End Property
 
     <Category("Navigation")>
-    <Description("ToolStripButton that navigates to the next row.")>
+    <Description("ToolStripButton that navigates to the next record.")>
     Public Property NextButton As ToolStripButton
         Get
             Return _NextButton
@@ -164,7 +115,7 @@ Public Partial Class DataGridViewNavigator
     End Property
 
     <Category("Navigation")>
-    <Description("ToolStripButton that navigates to the last row.")>
+    <Description("ToolStripButton that navigates to the last record.")>
     Public Property LastButton As ToolStripButton
         Get
             Return _LastButton
@@ -179,15 +130,17 @@ Public Partial Class DataGridViewNavigator
         End Set
     End Property
 
-    Private Sub ThrowIfDisposed()
-        If _IsDisposed Then Throw New ObjectDisposedException(NameOf(DataGridViewNavigator))
+    Protected Sub ThrowIfDisposed()
+        If _IsDisposed Then Throw New ObjectDisposedException(Me.GetType().Name)
     End Sub
 
     Protected Overrides Sub Dispose(disposing As Boolean)
         If disposing AndAlso Not _IsDisposed Then
             _IsDisposed = True
-            DetachGrid(_DataGridView)
-            _DataGridView = Nothing
+            ActionBeforeMove = Nothing
+            ActionBeforeMoveAsync = Nothing
+            ActionAfterMove = Nothing
+            ActionAfterMoveAsync = Nothing
 
             If _FirstButton IsNot Nothing Then RemoveHandler _FirstButton.Click, AddressOf FirstButton_Click
             If _PreviousButton IsNot Nothing Then RemoveHandler _PreviousButton.Click, AddressOf PreviousButton_Click

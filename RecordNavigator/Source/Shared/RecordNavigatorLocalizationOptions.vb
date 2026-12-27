@@ -1,5 +1,5 @@
-﻿''' <summary>Application-wide text settings for DataGridViewNavigator.</summary>
-Public NotInheritable Class DataGridViewNavigatorLocalizationOptions
+﻿''' <summary>Application-wide text settings for RecordNavigator.</summary>
+Public NotInheritable Class RecordNavigatorLocalizationOptions
     Private _PositionFormat As String = "{0} of {1}"
 
     Public Property PositionFormat As String

@@ -8,7 +8,7 @@ Public Partial Class DataGridViewNavigator
     ''' its currency/rows; never attempt to move CurrentCell inside RowsRemoved.
     ''' </summary>
     Private Sub RequestSelectionRestore(RemovedRowIndex As Integer)
-        If _IsDisposed OrElse Not HasUsableGrid() Then Return
+        If IsDisposed OrElse Not HasUsableGrid() Then Return
         If _PendingSelectionRestoreIndex < 0 Then
             _PendingSelectionRestoreIndex = RemovedRowIndex
         Else
@@ -18,7 +18,7 @@ Public Partial Class DataGridViewNavigator
     End Sub
 
     Private Sub QueueSelectionRestore()
-        If _IsDisposed OrElse _SelectionRestoreQueued OrElse
+        If IsDisposed OrElse _SelectionRestoreQueued OrElse
            _PendingSelectionRestoreIndex < 0 OrElse Not HasUsableGrid() Then Return
 
         Dim Grid As DataGridView = _DataGridView
@@ -40,9 +40,9 @@ Public Partial Class DataGridViewNavigator
     End Sub
 
     Private Sub RestoreSelectionAfterRemoval()
-        If _IsDisposed OrElse Not HasUsableGrid() OrElse
+        If IsDisposed OrElse Not HasUsableGrid() OrElse
            _PendingSelectionRestoreIndex < 0 Then Return
-        If _IsNavigating Then Return
+        If IsNavigating Then Return
 
         Dim Grid As DataGridView = _DataGridView
         If Grid.SelectedRows.Count > 0 Then

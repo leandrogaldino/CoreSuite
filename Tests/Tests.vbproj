@@ -193,9 +193,9 @@
       <Project>{b956463f-ab33-4e68-bede-c31e0b5af09e}</Project>
       <Name>DataGridViewLayoutManager</Name>
     </ProjectReference>
-    <ProjectReference Include="..\DataGridViewNavigator\DataGridViewNavigator.vbproj">
+    <ProjectReference Include="..\RecordNavigator\RecordNavigator.vbproj">
       <Project>{0b4beaa2-ef49-42ef-86f5-b1c41a77680e}</Project>
-      <Name>DataGridViewNavigator</Name>
+      <Name>RecordNavigator</Name>
     </ProjectReference>
     <ProjectReference Include="..\DateBox\DateBox.vbproj">
       <Project>{906e2c2f-eac7-4369-ae44-184181bdfb00}</Project>

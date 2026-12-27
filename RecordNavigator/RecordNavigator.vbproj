@@ -7,7 +7,7 @@
     <ProjectGuid>{0B4BEAA2-EF49-42EF-86F5-B1C41A77680E}</ProjectGuid>
     <OutputType>Library</OutputType>
     <RootNamespace>CoreSuite.Controls</RootNamespace>
-    <AssemblyName>CoreSuite.DataGridViewNavigator</AssemblyName>
+    <AssemblyName>CoreSuite.RecordNavigator</AssemblyName>
     <FileAlignment>512</FileAlignment>
     <MyType>Windows</MyType>
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
@@ -19,7 +19,7 @@
     <DefineDebug>true</DefineDebug>
     <DefineTrace>true</DefineTrace>
     <OutputPath>bin\Debug\</OutputPath>
-    <DocumentationFile>CoreSuite.DataGridViewNavigator.xml</DocumentationFile>
+    <DocumentationFile>CoreSuite.RecordNavigator.xml</DocumentationFile>
     <NoWarn>42016,41999,42017,42018,42019,42032,42036,42020,42021,42022</NoWarn>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
@@ -28,7 +28,7 @@
     <DefineTrace>true</DefineTrace>
     <Optimize>true</Optimize>
     <OutputPath>bin\Release\</OutputPath>
-    <DocumentationFile>CoreSuite.DataGridViewNavigator.xml</DocumentationFile>
+    <DocumentationFile>CoreSuite.RecordNavigator.xml</DocumentationFile>
     <NoWarn>42016,41999,42017,42018,42019,42032,42036,42020,42021,42022</NoWarn>
   </PropertyGroup>
   <PropertyGroup>
@@ -65,7 +65,25 @@
     <Import Include="System.Threading.Tasks" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Source\DataGridViewNavigatorLocalizationOptions.vb" />
+    <Compile Include="Source\Base\RecordNavigator.vb">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Source\Base\RecordNavigator.Events.vb">
+      <DependentUpon>RecordNavigator.vb</DependentUpon>
+    </Compile>
+    <Compile Include="Source\Base\RecordNavigator.Navigation.vb">
+      <DependentUpon>RecordNavigator.vb</DependentUpon>
+    </Compile>
+    <Compile Include="Source\Base\RecordNavigator.State.vb">
+      <DependentUpon>RecordNavigator.vb</DependentUpon>
+    </Compile>
+    <Compile Include="Source\List\ListNavigator.vb">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Source\List\ListNavigator.Navigation.vb">
+      <DependentUpon>ListNavigator.vb</DependentUpon>
+    </Compile>
+    <Compile Include="Source\Shared\RecordNavigatorLocalizationOptions.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
     <Compile Include="My Project\Application.Designer.vb">
       <AutoGen>True</AutoGen>
@@ -82,23 +100,23 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
-    <Compile Include="Source\DataGridViewNavigator.Events.vb">
+    <Compile Include="Source\Grid\DataGridViewNavigator.Events.vb">
+      <DependentUpon>DataGridViewNavigator.vb</DependentUpon>
+    </Compile>
+    <Compile Include="Source\Grid\DataGridViewNavigator.GridState.vb">
+      <DependentUpon>DataGridViewNavigator.vb</DependentUpon>
+    </Compile>
+    <Compile Include="Source\Grid\DataGridViewNavigator.Navigation.vb">
+      <DependentUpon>DataGridViewNavigator.vb</DependentUpon>
+    </Compile>
+    <Compile Include="Source\Grid\DataGridViewNavigator.Selection.vb">
+      <DependentUpon>DataGridViewNavigator.vb</DependentUpon>
+    </Compile>
+    <Compile Include="Source\Grid\DataGridViewNavigator.vb">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Source\DataGridViewNavigator.GridState.vb">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Source\DataGridViewNavigator.Navigation.vb">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Source\DataGridViewNavigator.Selection.vb">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Source\DataGridViewNavigator.vb">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="Source\NavigationDirection.vb" />
-    <Compile Include="Source\NavigationErrorEventArgs.vb" />
+    <Compile Include="Source\Shared\NavigationDirection.vb" />
+    <Compile Include="Source\Shared\NavigationErrorEventArgs.vb" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="My Project\Resources.resx">
