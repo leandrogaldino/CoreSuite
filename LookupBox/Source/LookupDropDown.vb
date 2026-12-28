@@ -18,6 +18,8 @@ Friend Class LookupDropDown
     Private _ShowingResults As Boolean
     Private ReadOnly _StatusLabel As Label
     Private _HeaderBoldFont As Font
+    Private ReadOnly _DefaultRowHeight As Integer
+    Private _HoveredRow As DataGridViewRow
     Friend Event ItemActivated As EventHandler(Of LookupItemActivatedEventArgs)
     Friend Event PopupOpened As EventHandler
     Friend Event PopupClosed As EventHandler
@@ -59,6 +61,7 @@ Friend Class LookupDropDown
         StartPosition = FormStartPosition.Manual
         _ContainerPanel = New Panel With {.Dock = DockStyle.Fill, .Margin = System.Windows.Forms.Padding.Empty, .Padding = System.Windows.Forms.Padding.Empty}
         _ResultsGrid = CreateResultsGrid()
+        _DefaultRowHeight = _ResultsGrid.RowTemplate.Height
         _TemplateList = New LookupTemplateList(_Owner) With {.Dock = DockStyle.Fill, .Visible = False, .TabStop = False}
         _StatusLabel = New Label With {.AutoSize = False, .Dock = DockStyle.Fill, .TextAlign = ContentAlignment.MiddleCenter, .Visible = False}
         _ContainerPanel.Controls.Add(_ResultsGrid)
@@ -67,6 +70,8 @@ Friend Class LookupDropDown
         Controls.Add(_ContainerPanel)
         AddHandler _ResultsGrid.CellMouseClick, AddressOf ResultsGridCellMouseClick
         AddHandler _ResultsGrid.KeyDown, AddressOf ResultsGridKeyDown
+        AddHandler _ResultsGrid.CellMouseEnter, AddressOf ResultsGridCellMouseEnter
+        AddHandler _ResultsGrid.CellMouseLeave, AddressOf ResultsGridCellMouseLeave
         AddHandler _TemplateList.ItemActivated, AddressOf TemplateItemActivated
     End Sub
     ''' <summary>
@@ -93,7 +98,20 @@ Friend Class LookupDropDown
         End If
         If _Owner.GridHeadersBold Then _HeaderBoldFont = New Font(_Owner.Font, _Owner.Font.Style Or FontStyle.Bold)
         If _Owner.GridHeadersBold Then _ResultsGrid.ColumnHeadersDefaultCellStyle.Font = _HeaderBoldFont
-        _ResultsGrid.CellBorderStyle = If(_Owner.GridShowVerticalLines, DataGridViewCellBorderStyle.Single, DataGridViewCellBorderStyle.SingleHorizontal)
+        If _Owner.GridShowHorizontalLines Then
+            _ResultsGrid.CellBorderStyle = If(_Owner.GridShowVerticalLines, DataGridViewCellBorderStyle.Single, DataGridViewCellBorderStyle.SingleHorizontal)
+        Else
+            _ResultsGrid.CellBorderStyle = If(_Owner.GridShowVerticalLines, DataGridViewCellBorderStyle.SingleVertical, DataGridViewCellBorderStyle.None)
+        End If
+        _ResultsGrid.DefaultCellStyle.Padding = _Owner.GridCellPadding
+        Dim RowHeight As Integer = If(_Owner.GridRowHeight = 0, _DefaultRowHeight, _Owner.GridRowHeight)
+        If _ResultsGrid.RowTemplate.Height <> RowHeight Then
+            _ResultsGrid.RowTemplate.Height = RowHeight
+            For Each Row As DataGridViewRow In _ResultsGrid.Rows
+                Row.Height = RowHeight
+            Next
+        End If
+        If _HoveredRow IsNot Nothing Then _HoveredRow.DefaultCellStyle.BackColor = _Owner.GridHoverBackColor
         _ResultsGrid.Font = _Owner.Font
         _StatusLabel.Font = _Owner.Font
         _StatusLabel.BackColor = _Owner.MessageBackColor
@@ -112,7 +130,7 @@ Friend Class LookupDropDown
                 For Each Row As DataGridViewRow In _ResultsGrid.Rows
                     Dim Value As Object = Row.Cells(GridColumn.Index).FormattedValue
                     Dim CellText As String = If(Value Is Nothing, String.Empty, Convert.ToString(Value))
-                    SuggestedWidth = Math.Max(SuggestedWidth, TextRenderer.MeasureText(CellText, _Owner.Font).Width + 24)
+                    SuggestedWidth = Math.Max(SuggestedWidth, TextRenderer.MeasureText(CellText, _Owner.Font).Width + _Owner.GridCellPadding.Horizontal + 24)
                 Next
                 NeededWidth += Math.Max(GridColumn.Width, SuggestedWidth)
             Next
@@ -133,6 +151,7 @@ Friend Class LookupDropDown
     ''' Hides the popup while keeping it available for the next lookup.
     ''' </summary>
     Friend Sub HidePopup()
+        ClearGridHover()
         If Not Visible Then Return
         Hide()
         RaiseEvent PopupClosed(Me, EventArgs.Empty)
@@ -168,6 +187,7 @@ Friend Class LookupDropDown
         _TemplateList.Visible = False
         _ResultsGrid.SuspendLayout()
         Try
+            ClearGridHover()
             _ResultsGrid.Rows.Clear()
             _ResultsGrid.Columns.Clear()
             Dim VisibleColumns As List(Of LookupColumn) = _Owner.GetResultColumns().Where(Function(Column) Column.Visible AndAlso Not String.IsNullOrWhiteSpace(Column.PropertyName)).ToList()
@@ -257,6 +277,23 @@ Friend Class LookupDropDown
         If _ShowingResults AndAlso _ActiveViewMode = LookupResultsViewMode.Template Then _TemplateList.ScrollByWheel(Delta)
     End Sub
 
+    Private Sub ResultsGridCellMouseEnter(Sender As Object, E As DataGridViewCellEventArgs)
+        ClearGridHover()
+        If E.RowIndex < 0 OrElse _Owner.GridHoverBackColor.IsEmpty Then Return
+        _HoveredRow = _ResultsGrid.Rows(E.RowIndex)
+        _HoveredRow.DefaultCellStyle.BackColor = _Owner.GridHoverBackColor
+    End Sub
+
+    Private Sub ResultsGridCellMouseLeave(Sender As Object, E As DataGridViewCellEventArgs)
+        ClearGridHover()
+    End Sub
+
+    Private Sub ClearGridHover()
+        If _HoveredRow Is Nothing Then Return
+        _HoveredRow.DefaultCellStyle.BackColor = Color.Empty
+        _HoveredRow = Nothing
+    End Sub
+
     Private Sub MoveGridSelection(Index As Integer)
         _ResultsGrid.ClearSelection()
         _ResultsGrid.Rows(Index).Selected = True
@@ -277,6 +314,8 @@ Friend Class LookupDropDown
             If _HeaderBoldFont IsNot Nothing Then _HeaderBoldFont.Dispose()
             RemoveHandler _ResultsGrid.CellMouseClick, AddressOf ResultsGridCellMouseClick
             RemoveHandler _ResultsGrid.KeyDown, AddressOf ResultsGridKeyDown
+            RemoveHandler _ResultsGrid.CellMouseEnter, AddressOf ResultsGridCellMouseEnter
+            RemoveHandler _ResultsGrid.CellMouseLeave, AddressOf ResultsGridCellMouseLeave
             RemoveHandler _TemplateList.ItemActivated, AddressOf TemplateItemActivated
         End If
         MyBase.Dispose(Disposing)

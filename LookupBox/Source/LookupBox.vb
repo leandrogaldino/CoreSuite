@@ -21,6 +21,9 @@ Partial Public Class LookupBox
     ''' <summary>Gets the shared text settings. Configure these before creating components.</summary>
     Public Shared ReadOnly Property Localization As New LookupBoxLocalizationOptions()
 
+    ''' <summary>Configure these defaults before creating lookup controls.</summary>
+    Public Shared ReadOnly Property Appearance As New LookupBoxAppearanceOptions()
+
     Private _ButtonMouseOverBackColor As Color
 
     <Category("Appearance"), DefaultValue(GetType(Color), ""), Description("The button background while the pointer is over it. Empty uses the default color.")>
@@ -60,8 +63,8 @@ Partial Public Class LookupBox
     Private _DropDown As LookupDropDown
     Private _ResultsViewMode As LookupResultsViewMode = LookupResultsViewMode.Grid
     Private _ItemTemplateType As Type
-    Private _TemplateItemHeight As Integer = 72
-    Private _TemplateItemSpacing As Integer = 2
+    Private _TemplateItemHeight As Integer = Appearance.Template.ItemHeight
+    Private _TemplateItemSpacing As Integer = Appearance.Template.ItemSpacing
     Private _SearchCancellation As CancellationTokenSource
     Private _SearchVersion As Long
     Private _TextVersion As Long
@@ -88,11 +91,11 @@ Partial Public Class LookupBox
     Private _UnselectedBackColor As Color
     Private _UnselectedForeColor As Color
     Private _UpdatingSelectionAppearance As Boolean
-    Private _DropDownBackColor As Color = Color.White
-    Private _DropDownForeColor As Color = SystemColors.ControlText
-    Private _DropDownBorderColor As Color = SystemColors.ControlDark
-    Private _SelectionBackColor As Color = SystemColors.Highlight
-    Private _SelectionForeColor As Color = SystemColors.HighlightText
+    Private _DropDownBackColor As Color = Appearance.BackColor
+    Private _DropDownForeColor As Color = Appearance.ForeColor
+    Private _DropDownBorderColor As Color = Appearance.BorderColor
+    Private _SelectionBackColor As Color = Appearance.SelectionBackColor
+    Private _SelectionForeColor As Color = Appearance.SelectionForeColor
     Private _SuppressTextChanged As Boolean
     Private _IsSearching As Boolean
     Private _IsDisposing As Boolean
@@ -105,12 +108,12 @@ Partial Public Class LookupBox
     Private _DropDownExtendLeft As Integer
     Private _DropDownExtendRight As Integer
     Private _AutoStretchDropDown As Boolean
-    Private _GridHeaderBackColor As Color = SystemColors.Control
-    Private _GridHeaderForeColor As Color = SystemColors.ControlText
-    Private _GridHeadersBold As Boolean
-    Private _GridShowVerticalLines As Boolean = True
-    Private _MessageBackColor As Color = Color.White
-    Private _MessageForeColor As Color = SystemColors.ControlText
+    Private _GridHeaderBackColor As Color = Appearance.Grid.HeaderBackColor
+    Private _GridHeaderForeColor As Color = Appearance.Grid.HeaderForeColor
+    Private _GridHeadersBold As Boolean = Appearance.Grid.HeadersBold
+    Private _GridShowVerticalLines As Boolean = Appearance.Grid.ShowVerticalLines
+    Private _MessageBackColor As Color = Appearance.MessageBackColor
+    Private _MessageForeColor As Color = Appearance.MessageForeColor
     Private _LinkFont As Font
     Private _NormalLinkFont As Font
     ''' <summary>
