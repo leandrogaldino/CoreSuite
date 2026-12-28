@@ -82,16 +82,20 @@ Public Partial Class DataGridViewNavigator
         Return ReferenceEquals(OriginalItem, CandidateItem)
     End Function
 
-    Private Shared Sub SelectRow(grid As DataGridView, rowIndex As Integer)
+    Friend Shared Sub SelectRow(grid As DataGridView, rowIndex As Integer, Optional ColumnName As String = Nothing)
         Dim Row As DataGridViewRow = grid.Rows(rowIndex)
         Dim CellToSelect As DataGridViewCell = Nothing
 
-        For Each Cell As DataGridViewCell In Row.Cells
-            If Cell.Visible Then
-                CellToSelect = Cell
-                Exit For
-            End If
-        Next
+        If Not String.IsNullOrEmpty(ColumnName) AndAlso grid.Columns.Contains(ColumnName) AndAlso grid.Columns(ColumnName).Visible Then
+            CellToSelect = Row.Cells(ColumnName)
+        Else
+            For Each Cell As DataGridViewCell In Row.Cells
+                If Cell.Visible Then
+                    CellToSelect = Cell
+                    Exit For
+                End If
+            Next
+        End If
 
         ' First update CurrentCell, which also synchronizes the CurrencyManager.
         ' Clearing the selection before this can leave CurrentRow stale.

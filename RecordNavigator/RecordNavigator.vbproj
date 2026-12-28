@@ -80,6 +80,9 @@
     <Compile Include="Source\List\ListNavigator.vb">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="Source\List\ListNavigator.Grid.vb">
+      <DependentUpon>ListNavigator.vb</DependentUpon>
+    </Compile>
     <Compile Include="Source\List\ListNavigator.Navigation.vb">
       <DependentUpon>ListNavigator.vb</DependentUpon>
     </Compile>
