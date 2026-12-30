@@ -37,13 +37,17 @@ Partial Public Class CTabControl
 
     Protected Overrides Sub OnMouseMove(E As MouseEventArgs)
         MyBase.OnMouseMove(E)
-        Dim Index = HitTestTab(E.Location)
+        UpdateHeaderHover(E.Location)
+    End Sub
+
+    Private Sub UpdateHeaderHover(Location As Point)
+        Dim Index = HitTestTab(Location)
         If _HotIndex <> Index Then
             _HotIndex = Index
             Invalidate(HeaderBounds)
         End If
         Dim Tip As String = String.Empty
-        If Index >= 0 AndAlso ShowToolTips AndAlso Not IsDesignEnvironment Then Tip = TabPages(Index).ToolTipText
+        If Index >= 0 AndAlso ShowToolTips AndAlso Not IsDesignEnvironment Then Tip = TabPages(Index).HeaderToolTipText
         If Tip <> _CurrentTip Then
             _CurrentTip = Tip
             _HeaderToolTip.SetToolTip(Me, Tip)

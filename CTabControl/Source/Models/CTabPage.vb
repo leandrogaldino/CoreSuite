@@ -6,6 +6,46 @@ Imports System.Windows.Forms
 <Designer(GetType(CTabPageDesigner)), ToolboxItem(False), DefaultProperty(NameOf(Text))>
 Public Class CTabPage
     Inherits Panel
+    Implements IValidationIndicatorHost
+
+    Private ReadOnly _Indicators As New Dictionary(Of Object, Tuple(Of Icon, String))
+
+    Private Sub SetValidationIndicator(Source As Object, Icon As Icon, Message As String) Implements IValidationIndicatorHost.SetValidationIndicator
+        If Disposing OrElse IsDisposed Then Return
+        If String.IsNullOrEmpty(Message) Then
+            ClearValidationIndicator(Source)
+            Return
+        End If
+        Dim Previous As Tuple(Of Icon, String) = Nothing
+        If _Indicators.TryGetValue(Source, Previous) AndAlso Previous.Item1 Is Icon AndAlso Previous.Item2 = Message Then Return
+        _Indicators(Source) = Tuple.Create(Icon, Message)
+        NotifyHeaderChanged()
+    End Sub
+
+    Private Sub ClearValidationIndicator(Source As Object) Implements IValidationIndicatorHost.ClearValidationIndicator
+        If _Indicators.Remove(Source) AndAlso Not Disposing AndAlso Not IsDisposed Then NotifyHeaderChanged()
+    End Sub
+
+    Friend ReadOnly Property ValidationIcon As Icon
+        Get
+            If _Indicators.Count = 0 Then Return Nothing
+            Return _Indicators.Values.First().Item1
+        End Get
+    End Property
+
+    Friend ReadOnly Property HeaderToolTipText As String
+        Get
+            If _Indicators.Count = 0 Then Return ToolTipText
+            Dim Messages = _Indicators.Values.Select(Function(Entry) Entry.Item2).Distinct()
+            Return If(ToolTipText.Length = 0, String.Empty, ToolTipText & Environment.NewLine) &
+                String.Join(Environment.NewLine, Messages)
+        End Get
+    End Property
+
+    Protected Overrides Sub Dispose(Disposing As Boolean)
+        If Disposing Then _Indicators.Clear()
+        MyBase.Dispose(Disposing)
+    End Sub
 
     Private _ImageIndex As Integer = -1
     Private _ImageKey As String = String.Empty

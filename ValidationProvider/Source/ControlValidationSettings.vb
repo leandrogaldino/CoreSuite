@@ -9,6 +9,11 @@
 ''' and internal registration state for a single control.
 ''' </remarks>
 Friend Class ControlValidationSettings
+    ' Runtime feedback is independent of the configured validation rules.
+    Public ReadOnly IndicatorToken As New Object()
+    Public ReadOnly IndicatorHosts As New List(Of IValidationIndicatorHost)
+    Public Property ActiveMessage As String = String.Empty
+
     ''' <summary>
     ''' Gets or sets a value indicating whether the control must contain a value.
     ''' </summary>

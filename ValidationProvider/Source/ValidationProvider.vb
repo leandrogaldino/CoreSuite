@@ -44,6 +44,41 @@ Public Class ValidationProvider
     Private _ClearErrorOnValueChanged As Boolean = True
     Private _ValidateDisabledControls As Boolean
     Private _ValidateHiddenControls As Boolean
+    Private _ShowValidationOnTabs As Boolean
+    Private _PropagateValidationToParentTabs As Boolean
+
+    ''' <summary>Also displays errors on the nearest enclosing tab.</summary>
+    <Category("ValidationProvider"), DefaultValue(False), Description("Display validation indicators on the nearest enclosing tab.")>
+    Public Property ShowValidationOnTabs As Boolean
+        Get
+            Return _ShowValidationOnTabs
+        End Get
+        Set(Value As Boolean)
+            If _ShowValidationOnTabs = Value Then Return
+            _ShowValidationOnTabs = Value
+            RefreshTabIndicators()
+        End Set
+    End Property
+
+    ''' <summary>Includes outer tabs for both automatic and explicitly assigned indicators.</summary>
+    <Category("ValidationProvider"), DefaultValue(False), Description("Display validation indicators on enclosing parent tabs.")>
+    Public Property PropagateValidationToParentTabs As Boolean
+        Get
+            Return _PropagateValidationToParentTabs
+        End Get
+        Set(Value As Boolean)
+            If _PropagateValidationToParentTabs = Value Then Return
+            _PropagateValidationToParentTabs = Value
+            RefreshTabIndicators()
+        End Set
+    End Property
+
+    ''' <summary>Returns whether this provider currently displays an error for the specified control.</summary>
+    Public Function HasValidationError(TargetControl As Control) As Boolean
+        EnsureTargetControl(TargetControl)
+        Return Not String.IsNullOrEmpty(GetSettings(TargetControl)?.ActiveMessage)
+    End Function
+
     Private _TrimTextValues As Boolean = True
     Private _CaseSensitiveComparison As Boolean = True
     Private _FocusFirstInvalidControl As Boolean = True
@@ -546,6 +581,9 @@ Public Class ValidationProvider
     ''' Clears every validation message currently displayed by this provider.
     ''' </summary>
     Public Sub ClearValidation()
+        For Each Settings In New List(Of ControlValidationSettings)(_Settings.Values)
+            ClearTabIndicators(Settings)
+        Next
         MyBase.Clear()
     End Sub
     ''' <summary>
@@ -816,6 +854,7 @@ Public Class ValidationProvider
     Private Sub ApplyValidationIndicatorAppearance(TargetControl As Control, Settings As ControlValidationSettings)
         Dim IndicatorControl As Control = ResolveValidationIndicatorControl(TargetControl, Settings)
         If IndicatorControl.IsDisposed OrElse IndicatorControl.Disposing Then Return
+        If TypeOf IndicatorControl Is IValidationIndicatorHost Then Return
         SetIconAlignment(IndicatorControl, Settings.ValidationIndicatorAlignment)
         SetIconPadding(IndicatorControl, Settings.ValidationIndicatorPadding)
     End Sub
@@ -823,12 +862,56 @@ Public Class ValidationProvider
         Dim IndicatorControl As Control = ResolveValidationIndicatorControl(TargetControl, Settings)
         If Not TargetControl.IsDisposed AndAlso Not ReferenceEquals(IndicatorControl, TargetControl) Then SetError(TargetControl, String.Empty)
         ApplyValidationIndicatorAppearance(TargetControl, Settings)
-        If Not IndicatorControl.IsDisposed AndAlso Not IndicatorControl.Disposing Then SetError(IndicatorControl, ErrorMessage)
+        If Not TypeOf IndicatorControl Is IValidationIndicatorHost AndAlso Not IndicatorControl.IsDisposed AndAlso Not IndicatorControl.Disposing Then SetError(IndicatorControl, ErrorMessage)
+        Settings.ActiveMessage = ErrorMessage
+        UpdateTabIndicators(TargetControl, Settings)
+    End Sub
+
+    Private Sub RefreshTabIndicators()
+        For Each Pair In New Dictionary(Of Control, ControlValidationSettings)(_Settings)
+            If Not String.IsNullOrEmpty(Pair.Value.ActiveMessage) Then UpdateTabIndicators(Pair.Key, Pair.Value)
+        Next
+    End Sub
+
+    Private Shared Sub ClearTabIndicators(Settings As ControlValidationSettings)
+        Settings.ActiveMessage = String.Empty
+        For Each Host In Settings.IndicatorHosts
+            Host.ClearValidationIndicator(Settings.IndicatorToken)
+        Next
+        Settings.IndicatorHosts.Clear()
+    End Sub
+
+    Private Sub UpdateTabIndicators(TargetControl As Control, Settings As ControlValidationSettings)
+        If String.IsNullOrEmpty(Settings.ActiveMessage) Then
+            ClearTabIndicators(Settings)
+            Return
+        End If
+
+        Dim Current = ResolveValidationIndicatorControl(TargetControl, Settings)
+        If Not TypeOf Current Is IValidationIndicatorHost Then Current = If(ShowValidationOnTabs, TargetControl.Parent, Nothing)
+        Dim Hosts As New List(Of IValidationIndicatorHost)
+        While Current IsNot Nothing AndAlso Not Current.Disposing AndAlso Not Current.IsDisposed
+            Dim Host = TryCast(Current, IValidationIndicatorHost)
+            If Host IsNot Nothing Then
+                Hosts.Add(Host)
+                If Not PropagateValidationToParentTabs Then Exit While
+            End If
+            Current = Current.Parent
+        End While
+        For Each Previous In Settings.IndicatorHosts
+            If Not Hosts.Contains(Previous) Then Previous.ClearValidationIndicator(Settings.IndicatorToken)
+        Next
+        Settings.IndicatorHosts.Clear()
+        Settings.IndicatorHosts.AddRange(Hosts)
+        For Each Host In Hosts
+            Host.SetValidationIndicator(Settings.IndicatorToken, Icon, Settings.ActiveMessage)
+        Next
     End Sub
     Private Sub ClearValidationFeedback(TargetControl As Control, Settings As ControlValidationSettings)
+        ClearTabIndicators(Settings)
         If Not TargetControl.IsDisposed AndAlso Not TargetControl.Disposing Then SetError(TargetControl, String.Empty)
         Dim IndicatorControl As Control = Settings.ValidationIndicatorControl
-        If IndicatorControl IsNot Nothing AndAlso Not ReferenceEquals(IndicatorControl, TargetControl) AndAlso Not IndicatorControl.IsDisposed AndAlso Not IndicatorControl.Disposing Then SetError(IndicatorControl, String.Empty)
+        If IndicatorControl IsNot Nothing AndAlso Not TypeOf IndicatorControl Is IValidationIndicatorHost AndAlso Not ReferenceEquals(IndicatorControl, TargetControl) AndAlso Not IndicatorControl.IsDisposed AndAlso Not IndicatorControl.Disposing Then SetError(IndicatorControl, String.Empty)
     End Sub
     Private Shared Sub FocusFirstInvalidResult(Results As IEnumerable(Of ValidationResult))
         For Each Result As ValidationResult In Results

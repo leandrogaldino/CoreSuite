@@ -38,6 +38,7 @@
     <Project Path="TimeBox/TimeBox.vbproj" Id="1ad46b50-48a1-453c-8d65-1f7ffe314ded" />
     <Project Path="ToggleButton/ToggleButton.vbproj" Id="01ad2b40-b9cd-4a67-8b8f-aa62335e4461" />
     <Project Path="ToolStripCheckBox/ToolStripCheckBox.vbproj" Id="9462fe16-e6b4-47da-b7e7-b913250a2c02" />
+    <Project Path="ValidationContracts/ValidationContracts.vbproj" Id="ebc57d65-ecb1-417a-b9fe-87ea89bad8c3" />
     <Project Path="ValidationProvider/ValidationProvider.vbproj" Id="226ba3c4-38b5-4c26-911e-6f4d96b34456" />
   </Folder>
   <Folder Name="/Extensions/">

@@ -123,5 +123,11 @@
       <LastGenOutput>Settings.Designer.vb</LastGenOutput>
     </None>
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ValidationContracts\ValidationContracts.vbproj">
+      <Project>{EBC57D65-ECB1-417A-B9FE-87EA89BAD8C3}</Project>
+      <Name>ValidationContracts</Name>
+    </ProjectReference>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
 </Project>

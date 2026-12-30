@@ -67,6 +67,7 @@ Partial Public Class CTabControl
         _HeadersDirty = True
         LayoutPages()
         EnsureSelectedVisible()
+        If _HotIndex >= 0 AndAlso IsHandleCreated Then UpdateHeaderHover(PointToClient(MousePosition))
         Invalidate()
     End Sub
 
@@ -90,6 +91,7 @@ Partial Public Class CTabControl
                         Width += _ImageList.ImageSize.Width
                         If Page.Text.Length > 0 Then Width += ScalePixel(6)
                     End If
+                    Width += ValidationWidth(Page)
                     Width = Math.Max(ScalePixel(36), Width)
                     _TabRects.Add(New Rectangle(X, Header.Top, Width, Header.Height))
                     X += Width + Gap
@@ -255,6 +257,11 @@ Partial Public Class CTabControl
         End If
     End Sub
 
+    Private Function ValidationWidth(Page As CTabPage) As Integer
+        If Page.ValidationIcon Is Nothing Then Return 0
+        Return ScalePixel(16) + If(Page.Text.Length > 0 OrElse GetTabImageIndex(Page) >= 0, ScalePixel(6), 0)
+    End Function
+
     Private Sub DrawCaption(Graphics As Graphics, Page As CTabPage, Bounds As Rectangle, CaptionFont As Font, CaptionColor As Color)
         Dim Content = Bounds
         Content.Inflate(-ScalePixel(TabHorizontalPadding), -ScalePixel(3))
@@ -262,8 +269,15 @@ Partial Public Class CTabControl
         Dim ImageIndex = GetTabImageIndex(Page)
         Dim ImageWidth = If(ImageIndex >= 0, _ImageList.ImageSize.Width, 0)
         Dim Gap = If(ImageWidth > 0 AndAlso Page.Text.Length > 0, ScalePixel(6), 0)
-        Dim TextWidth = Math.Min(MeasureCaption(Graphics, Page.Text, CaptionFont).Width + ScalePixel(2), Math.Max(0, Content.Width - ImageWidth - Gap))
-        Dim X = Content.Left + Math.Max(0, (Content.Width - ImageWidth - Gap - TextWidth) \ 2)
+        Dim Available = Content.Width - ImageWidth - Gap - ValidationWidth(Page)
+        Dim TextWidth = If(Page.Text.Length = 0, 0, Math.Min(MeasureCaption(Graphics, Page.Text, CaptionFont).Width + ScalePixel(2), Math.Max(0, Available)))
+        Dim X = Content.Left + Math.Max(0, (Available - TextWidth) \ 2)
+        Dim Indicator = Page.ValidationIcon
+        If Indicator IsNot Nothing Then
+            Dim Side = Math.Min(ScalePixel(16), Content.Height)
+            Dim Left = X + ImageWidth + Gap + TextWidth + ValidationWidth(Page) - ScalePixel(16)
+            Graphics.DrawIcon(Indicator, New Rectangle(Left, Content.Top + (Content.Height - Side) \ 2, Side, Side))
+        End If
         If ImageIndex >= 0 Then
             Dim Y = Content.Top + (Content.Height - _ImageList.ImageSize.Height) \ 2
             _ImageList.Draw(Graphics, X, Y, ImageIndex)
