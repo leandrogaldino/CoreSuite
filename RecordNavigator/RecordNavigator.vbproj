@@ -70,21 +70,26 @@
     </Compile>
     <Compile Include="Source\Base\RecordNavigator.Events.vb">
       <DependentUpon>RecordNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\Base\RecordNavigator.Navigation.vb">
       <DependentUpon>RecordNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\Base\RecordNavigator.State.vb">
       <DependentUpon>RecordNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\List\ListNavigator.vb">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\List\ListNavigator.Grid.vb">
       <DependentUpon>ListNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\List\ListNavigator.Navigation.vb">
       <DependentUpon>ListNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\Shared\RecordNavigatorLocalizationOptions.vb" />
     <Compile Include="My Project\AssemblyInfo.vb" />
@@ -105,15 +110,19 @@
     </Compile>
     <Compile Include="Source\Grid\DataGridViewNavigator.Events.vb">
       <DependentUpon>DataGridViewNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\Grid\DataGridViewNavigator.GridState.vb">
       <DependentUpon>DataGridViewNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\Grid\DataGridViewNavigator.Navigation.vb">
       <DependentUpon>DataGridViewNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\Grid\DataGridViewNavigator.Selection.vb">
       <DependentUpon>DataGridViewNavigator.vb</DependentUpon>
+      <SubType>Component</SubType>
     </Compile>
     <Compile Include="Source\Grid\DataGridViewNavigator.vb">
       <SubType>Component</SubType>

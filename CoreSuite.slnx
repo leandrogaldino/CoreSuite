@@ -18,6 +18,7 @@
     <Project Path="DataGridViewFilterBox/DataGridViewFilterBox.vbproj" Id="e6be9f04-bfda-40ec-a007-57e9ee13c831" />
     <Project Path="DataGridViewLayoutManager/DataGridViewLayoutManager.vbproj" Id="b956463f-ab33-4e68-bede-c31e0b5af09e" />
     <Project Path="DateBox/DateBox.vbproj" Id="906e2c2f-eac7-4369-ae44-184181bdfb00" />
+    <Project Path="EmailBox/EmailBox.vbproj" Id="b1fcd895-70e9-43bb-8fa5-2c02490772de" />
     <Project Path="DateTimeBox/DateTimeBox.vbproj" Id="e01e64df-7f4f-4aa9-98bf-7943590f4509" />
     <Project Path="DateTimeBoxBase/DateTimeBoxBase.vbproj" Id="4d004b7e-5cf3-4722-a8f9-a174599dc538" />
     <Project Path="DecimalBox/DecimalBox.vbproj" Id="bddbaa18-8162-4ad8-a62d-46aa1209a7f7" />
@@ -38,7 +39,6 @@
     <Project Path="TimeBox/TimeBox.vbproj" Id="1ad46b50-48a1-453c-8d65-1f7ffe314ded" />
     <Project Path="ToggleButton/ToggleButton.vbproj" Id="01ad2b40-b9cd-4a67-8b8f-aa62335e4461" />
     <Project Path="ToolStripCheckBox/ToolStripCheckBox.vbproj" Id="9462fe16-e6b4-47da-b7e7-b913250a2c02" />
-    <Project Path="ValidationContracts/ValidationContracts.vbproj" Id="ebc57d65-ecb1-417a-b9fe-87ea89bad8c3" />
     <Project Path="ValidationProvider/ValidationProvider.vbproj" Id="226ba3c4-38b5-4c26-911e-6f4d96b34456" />
   </Folder>
   <Folder Name="/Extensions/">

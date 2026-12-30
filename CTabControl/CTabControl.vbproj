@@ -124,9 +124,9 @@
     </None>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\ValidationContracts\ValidationContracts.vbproj">
-      <Project>{EBC57D65-ECB1-417A-B9FE-87EA89BAD8C3}</Project>
-      <Name>ValidationContracts</Name>
+    <ProjectReference Include="..\ValidationProvider\ValidationProvider.vbproj">
+      <Project>{226BA3C4-38B5-4C26-911E-6F4D96B34456}</Project>
+      <Name>ValidationProvider</Name>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />

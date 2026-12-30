@@ -86,6 +86,7 @@
     </Compile>
     <Compile Include="Source\ControlValidatedEventArgs.vb" />
     <Compile Include="Source\ControlValidationSettings.vb" />
+    <Compile Include="Source\IValidationIndicatorHost.vb" />
     <Compile Include="Source\ValidatingControlEventArgs.vb" />
     <Compile Include="Source\ValidationCompletedEventArgs.vb" />
     <Compile Include="Source\ValidationFailureReason.vb" />
@@ -115,12 +116,6 @@
       <CustomToolNamespace>My</CustomToolNamespace>
       <LastGenOutput>Settings.Designer.vb</LastGenOutput>
     </None>
-  </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\ValidationContracts\ValidationContracts.vbproj">
-      <Project>{EBC57D65-ECB1-417A-B9FE-87EA89BAD8C3}</Project>
-      <Name>ValidationContracts</Name>
-    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.VisualBasic.targets" />
 </Project>
