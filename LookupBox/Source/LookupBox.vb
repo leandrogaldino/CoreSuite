@@ -267,6 +267,14 @@ Partial Public Class LookupBox
         ScheduleSearch()
     End Sub
     ''' <summary>
+    ''' Routes Enter to the editable lookup before the form can activate its default button.
+    ''' </summary>
+    Protected Overrides Function IsInputKey(keyData As Keys) As Boolean
+        If keyData = Keys.Enter AndAlso Enabled AndAlso Not Me.ReadOnly Then Return True
+        Return MyBase.IsInputKey(keyData)
+    End Function
+
+    ''' <summary>
     ''' Processes result navigation, selection, cancellation, and immediate-search keyboard commands.
     ''' </summary>
     ''' <param name="e">The keyboard event data.</param>

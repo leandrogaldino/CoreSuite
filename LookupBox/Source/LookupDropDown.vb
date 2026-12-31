@@ -16,6 +16,18 @@ Friend Class LookupDropDown
     Private ReadOnly _TemplateList As LookupTemplateList
     Private _ActiveViewMode As LookupResultsViewMode = LookupResultsViewMode.Grid
     Private _ShowingResults As Boolean
+    Friend ReadOnly Property ShowingResults As Boolean
+        Get
+            Return _ShowingResults
+        End Get
+    End Property
+
+    Private ReadOnly Property CanSelectResults As Boolean
+        Get
+            'Rows stay visible after an edit, but Results is empty until the new query completes.
+            Return _ShowingResults AndAlso _Owner.Results.Count > 0 AndAlso Not _Owner.IsSearching
+        End Get
+    End Property
     Private ReadOnly _StatusLabel As Label
     Private _HeaderBoldFont As Font
     Private ReadOnly _DefaultRowHeight As Integer
@@ -228,7 +240,7 @@ Friend Class LookupDropDown
     ''' </summary>
     ''' <param name="Offset">A positive or negative row offset.</param>
     Friend Sub MoveSelection(Offset As Integer)
-        If Not _ShowingResults Then Return
+        If Not CanSelectResults Then Return
         If _ActiveViewMode = LookupResultsViewMode.Template Then
             _TemplateList.MoveSelection(Offset)
             Return
@@ -243,7 +255,7 @@ Friend Class LookupDropDown
     ''' </summary>
     ''' <returns>The current result object, or <see langword="Nothing"/> when no row is selected.</returns>
     Friend Function GetSelectedItem() As Object
-        If Not _ShowingResults Then Return Nothing
+        If Not CanSelectResults Then Return Nothing
         If _ActiveViewMode = LookupResultsViewMode.Template Then Return _TemplateList.SelectedItem
         If _ResultsGrid.CurrentRow Is Nothing Then Return Nothing
         Return _ResultsGrid.CurrentRow.Tag
@@ -251,7 +263,7 @@ Friend Class LookupDropDown
 
     ''' <summary>Moves to the first or final result, in either display mode.</summary>
     Friend Sub JumpSelection(ToLast As Boolean)
-        If Not _ShowingResults Then Return
+        If Not CanSelectResults Then Return
         If _ActiveViewMode = LookupResultsViewMode.Template Then
             _TemplateList.JumpSelection(ToLast)
         ElseIf _ResultsGrid.Rows.Count > 0 Then
@@ -262,7 +274,7 @@ Friend Class LookupDropDown
 
     ''' <summary>Moves the selection by one visible page.</summary>
     Friend Sub PageSelection(Down As Boolean)
-        If Not _ShowingResults Then Return
+        If Not CanSelectResults Then Return
         If _ActiveViewMode = LookupResultsViewMode.Template Then
             _TemplateList.PageSelection(Down)
         ElseIf _ResultsGrid.Rows.Count > 0 Then
@@ -302,6 +314,7 @@ Friend Class LookupDropDown
     End Sub
 
     Private Sub TemplateItemActivated(Sender As Object, E As LookupItemActivatedEventArgs)
+        If Not CanSelectResults Then Return
         RaiseEvent ItemActivated(Me, E)
     End Sub
     ''' <summary>
@@ -364,7 +377,7 @@ Friend Class LookupDropDown
         _ResultsGrid.Columns.Add(GridColumn)
     End Sub
     Private Sub ResultsGridCellMouseClick(Sender As Object, E As DataGridViewCellMouseEventArgs)
-        If E.Button <> MouseButtons.Left OrElse E.RowIndex < 0 Then Return
+        If Not CanSelectResults OrElse E.Button <> MouseButtons.Left OrElse E.RowIndex < 0 Then Return
         RaiseEvent ItemActivated(Me, New LookupItemActivatedEventArgs(_ResultsGrid.Rows(E.RowIndex).Tag))
     End Sub
     Private Sub ResultsGridKeyDown(Sender As Object, E As KeyEventArgs)

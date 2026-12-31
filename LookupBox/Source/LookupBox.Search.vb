@@ -7,13 +7,16 @@ Partial Public Class LookupBox
         'Cancel immediately on every edit, not only when the next debounced request begins.
         CancelActiveSearch()
         _Results = Array.Empty(Of Object)()
-        CloseDropDown()
-        If TextLength = 0 OrElse Not Focused Then Return
+        If TextLength = 0 OrElse Not Focused Then
+            CloseDropDown()
+            Return
+        End If
         If TextLength < MinimumCharacters Then
             Dim RemainingCharacters As Integer = MinimumCharacters - TextLength
             ShowDropDownStatus(FormatCharactersRemainingMessage(RemainingCharacters))
             Return
         End If
+        If IsDropDownOpen AndAlso Not _DropDown.ShowingResults Then ShowDropDownStatus(LookupBox.Localization.LoadingText)
         _SearchTimer.Start()
     End Sub
     Private Function CanSearchCurrentText() As Boolean
@@ -37,7 +40,7 @@ Partial Public Class LookupBox
         Dim SearchText As String = Text
         Dim Stopwatch As Stopwatch = Stopwatch.StartNew()
         SetIsSearching(True)
-        ShowDropDownStatus(LookupBox.Localization.LoadingText)
+        If Not IsDropDownOpen OrElse Not _DropDown.ShowingResults Then ShowDropDownStatus(LookupBox.Localization.LoadingText)
         Try
             Dim Args As New LookupSearchRequestedEventArgs(SearchText, RequestCancellation.Token)
             RaiseEvent SearchRequested(Me, Args)
